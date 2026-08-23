@@ -1,0 +1,149 @@
+/* ═══════════════════════════════════════════════════════════════
+   Pelevia — camada de tokens para Tailwind v4
+
+   Porte de `.fabs-orch/design/core.css`, que continua sendo a fonte
+   da verdade dos VALORES. Aqui só se decide o NOME que cada valor
+   recebe dentro do Tailwind. `packages/ui/src/theme.test.ts` falha se
+   os dois arquivos divergirem.
+
+   Os `*: initial` no topo de cada bloco apagam a escala padrão do
+   Tailwind antes de qualquer componente entrar. É o passo que evita o
+   "tudo tem cara de shadcn": o raio, a sombra e o espaço do kit são a
+   identidade dele, não a nossa.
+   ═══════════════════════════════════════════════════════════════ */
+
+@theme {
+	/* ── cor: uma voltagem só ─────────────────────────────── */
+	--color-*: initial;
+
+	--color-transparent: transparent;
+	--color-current: currentColor;
+	--color-inherit: inherit;
+
+	--color-primary: #ff385c;
+	--color-primary-active: #e00b41;
+	--color-primary-disabled: #ffd1da;
+	--color-error: #c13515;
+	--color-error-hover: #b32505;
+	--color-luxe: #460479;
+	--color-plus: #92174d;
+
+	/* A rampa de tinta. `--body` do core.css vira `ink-body` aqui:
+	   `--color-body` colidiria com `--text-body` na utilitária `text-body`. */
+	--color-ink: #222222;
+	--color-ink-body: #3f3f3f;
+	--color-muted: #6a6a6a;
+	--color-muted-soft: #929292;
+
+	--color-hairline: #dddddd;
+	--color-hairline-soft: #ebebeb;
+	--color-border-strong: #c1c1c1;
+
+	--color-canvas: #ffffff;
+	--color-surface-soft: #f7f7f7;
+	--color-surface-card: #ffffff;
+	--color-surface-strong: #f2f2f2;
+
+	--color-on-primary: #ffffff;
+	--color-on-dark: #ffffff;
+	--color-legal-link: #428bff;
+	--color-star: #222222;
+	--color-scrim: #000000;
+
+	/* Paleta de gráfico: ordem fixa, nunca ciclada. Uma sexta série
+	   vira "Outros" ou vira small multiples. */
+	--color-chart-1: #ff385c;
+	--color-chart-2: #2b6fd4;
+	--color-chart-3: #00a396;
+	--color-chart-4: #b57b00;
+	--color-chart-5: #8b3fd4;
+
+	--color-grid: #f0f0f0;
+	--color-axis: #dddddd;
+
+	/* ── raio: não existe canto vivo fora da grade ────────── */
+	--radius-*: initial;
+
+	--radius-none: 0px;
+	--radius-xs: 4px;
+	--radius-sm: 8px;
+	--radius-md: 14px;
+	--radius-lg: 20px;
+	--radius-xl: 32px;
+	--radius-full: 9999px;
+
+	/* ── espaço: base 4px, micro-passo 2px ────────────────── */
+	/* `--spacing` fica em 4px de propósito: é a mesma base que o core.css
+	   declara, então `p-4` e `p-base` dizem a mesma coisa. Os degraus
+	   nomeados abaixo são o vocabulário preferido. */
+	--spacing: 4px;
+
+	--spacing-xxs: 2px;
+	--spacing-xs: 4px;
+	--spacing-sm: 8px;
+	--spacing-md: 12px;
+	--spacing-base: 16px;
+	--spacing-lg: 24px;
+	--spacing-xl: 32px;
+	--spacing-xxl: 48px;
+	--spacing-section: 64px;
+
+	/* Densidade de tabela e largura do trilho. Entram como espaço para
+	   virar `h-row-default` e `w-rail`. */
+	--spacing-row-compact: 44px;
+	--spacing-row-default: 52px;
+	--spacing-row-roomy: 64px;
+	--spacing-rail: 260px;
+
+	/* ── tipo ─────────────────────────────────────────────── */
+	--font-*: initial;
+
+	/* A primeira entrada da pilha fica indireta de propósito: `next/font`
+	   entrega a Inter sob um nome com hash e sobrescreve `--font-inter` no
+	   <html>. Sem a indireção, ou se retipa a pilha inteira no app, ou a
+	   fonte carregada nunca é a que o navegador usa. */
+	--font-inter: "Inter";
+	--font-sans:
+		var(--font-inter), "Airbnb Cereal VF", Circular, -apple-system, system-ui, Roboto,
+		"Helvetica Neue", sans-serif;
+
+	--text-*: initial;
+
+	--text-rating: 64px;
+	--text-display-xl: 28px;
+	--text-display-lg: 22px;
+	--text-display-md: 21px;
+	--text-display-sm: 20px;
+	--text-title: 16px;
+	--text-body: 16px;
+	--text-body-sm: 14px;
+	--text-caption: 14px;
+	--text-caption-sm: 13px;
+	--text-micro: 12px;
+	--text-badge: 11px;
+	--text-tag: 8px;
+
+	/* ── elevação: uma camada e o plano ───────────────────── */
+	/* Uma sombra no sistema inteiro. As outras famílias ficam apagadas
+	   para que `shadow-inner` e `drop-shadow-lg` simplesmente não existam. */
+	--shadow-*: initial;
+	--inset-shadow-*: initial;
+	--drop-shadow-*: initial;
+	--text-shadow-*: initial;
+
+	--shadow-card:
+		rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
+
+	/* A mesma sombra, levantada — o hover da pílula de busca. Duas entradas e
+	   não uma escala: `shadow-md`, `shadow-xl` e companhia continuam apagados. */
+	--shadow-lift:
+		rgba(0, 0, 0, 0.04) 0 0 0 1px, rgba(0, 0, 0, 0.06) 0 3px 10px 0,
+		rgba(0, 0, 0, 0.12) 0 6px 14px 0;
+
+	/* ── movimento ────────────────────────────────────────── */
+	--ease-*: initial;
+
+	--ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+	--default-transition-timing-function: var(--ease-standard);
+}

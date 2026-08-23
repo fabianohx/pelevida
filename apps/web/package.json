@@ -1,0 +1,35 @@
+{
+	"name": "@pelevia/web",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "next dev",
+		"build": "next build",
+		"start": "next start",
+		"typecheck": "tsc --noEmit",
+		"test:e2e": "playwright test"
+	},
+	"dependencies": {
+		"@pelevia/adapters": "workspace:*",
+		"@pelevia/app-kit": "workspace:*",
+		"@pelevia/core": "workspace:*",
+		"@pelevia/ports": "workspace:*",
+		"@pelevia/tenancy": "workspace:*",
+		"@pelevia/ui": "workspace:*",
+		"@tailwindcss/postcss": "^4.3.3",
+		"@tanstack/react-table": "^9.1.2",
+		"@tanstack/react-virtual": "^3.14.10",
+		"next": "^15.5.23",
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0",
+		"tailwindcss": "^4.3.3"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.62.1",
+		"@tanstack/table-core": "^9.1.2",
+		"@tanstack/virtual-core": "^3.17.8",
+		"@types/react": "^19.0.0",
+		"@types/react-dom": "^19.0.0"
+	}
+}

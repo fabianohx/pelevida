@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Plano de ataque · Ludmilla Rabelo Estética Avançada</title>
+<style>/*FONTS*/</style>
+<style>
+:root{
+  --paper:#fcf9f3; --paper-alt:#f6f1e7; --ink:#251c13; --ink-soft:#696258;
+  --gold:#ebb224; --gold-mark:#df9f00; --gold-pale:#f7e7bf; --gold-deep:#b77600;
+  --bronze:#69441b; --clay:#b34b38; --rule:#ddd8cf;
+  --rail:19mm;
+}
+@page{ size:A4; margin:17mm 15mm 15mm; }
+@page:first{ margin:0; }
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:'Literata',Georgia,serif; font-size:10.5pt; line-height:1.62;
+  font-variant-numeric:tabular-nums;
+}
+h1,h2,h3,h4,th,.ui{font-family:'Archivo',system-ui,sans-serif}
+
+/* ---------- capa ---------- */
+.cover{height:297mm;display:flex;flex-direction:column;break-after:page}
+.cover__gold{
+  background:var(--gold); padding:26mm 15mm 22mm; flex:1;
+  display:flex; flex-direction:column; justify-content:center;
+}
+.cover__org{
+  font-family:'Archivo';font-size:8pt;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--bronze);margin-bottom:9mm
+}
+.cover__title{
+  font-family:'Archivo Expanded','Archivo',sans-serif;font-weight:700;
+  font-size:58pt;line-height:.92;letter-spacing:-.025em;color:var(--ink)
+}
+.cover__hook{
+  margin-top:8mm;font-size:14pt;line-height:1.45;max-width:34ch;color:var(--ink)
+}
+.cover__body{padding:11mm 15mm 12mm;flex:0 0 auto;display:flex;flex-direction:column;gap:8mm}
+.cover__monday{border-top:2px solid var(--ink);padding-top:6mm;max-width:62ch}
+.cover__monday b{font-family:'Archivo';font-weight:700;font-size:13pt;display:block;margin-bottom:2mm}
+.cover__meta{
+  font-family:'Archivo';font-size:8pt;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-soft);display:flex;justify-content:space-between;
+  border-top:1px solid var(--rule);padding-top:4mm
+}
+
+/* ---------- seções ---------- */
+.sec{display:grid;grid-template-columns:var(--rail) 1fr;column-gap:7mm;margin-bottom:13mm;break-inside:avoid}
+.sec--flow{break-inside:auto}
+.sec--break{break-before:page}
+.sec__num{
+  font-family:'Archivo Expanded','Archivo',sans-serif;font-weight:700;font-size:19pt;
+  color:var(--gold-deep);line-height:1;padding-top:1.5mm;letter-spacing:-.02em
+}
+.sec__head{border-top:2.5px solid var(--ink);padding-top:3.5mm;margin-bottom:6mm}
+.sec__head h2{
+  font-family:'Archivo Expanded','Archivo',sans-serif;font-weight:700;font-size:21pt;
+  line-height:1.1;letter-spacing:-.02em
+}
+.sec__head p{margin-top:2.5mm;color:var(--ink-soft);font-size:10pt;max-width:64ch}
+.sec__body>*+*{margin-top:4.5mm}
+.sec__body p{max-width:70ch}
+strong{font-weight:600}
+em.n{font-style:normal;font-weight:600;color:var(--gold-deep)}
+em.r{font-style:normal;font-weight:600;color:var(--clay)}
+
+/* ---------- tabelas ---------- */
+table{width:100%;border-collapse:collapse;font-family:'Archivo';font-size:9pt}
+thead{display:table-header-group}
+th{
+  background:var(--gold);color:var(--ink);text-align:left;font-weight:700;
+  font-size:7.5pt;letter-spacing:.07em;text-transform:uppercase;
+  padding:2.6mm 2.5mm;line-height:1.25
+}
+td{padding:2.9mm 2.5mm;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+.num{text-align:right;white-space:nowrap}
+.nowrap{white-space:nowrap}
+.tot td{background:var(--paper-alt);font-weight:700;border-bottom:none}
+.box{width:3.4mm;height:3.4mm;border:1px solid var(--ink);display:inline-block;vertical-align:-.2mm}
+td.tight{padding-top:2.4mm;padding-bottom:2.4mm}
+.dim{color:var(--ink-soft)}
+.risk{color:var(--clay);font-weight:600}
+
+/* ---------- callout ---------- */
+.call{background:var(--gold-pale);padding:5.5mm 6mm;break-inside:avoid}
+.call__lab{
+  font-family:'Archivo';font-size:7.5pt;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--bronze);margin-bottom:3mm
+}
+.call p{font-size:11pt;line-height:1.55;max-width:64ch}
+.call p+p{margin-top:3mm}
+.warn{background:none;border:1.5px solid var(--clay);padding:5mm 6mm;break-inside:avoid}
+.warn .call__lab{color:var(--clay)}
+.warn p{font-size:10.5pt}
+
+/* ---------- listas ---------- */
+ol.steps{list-style:none;counter-reset:s;max-width:70ch}
+ol.steps li{counter-increment:s;padding-left:9mm;position:relative;margin-bottom:3.5mm}
+ol.steps li::before{
+  content:counter(s);position:absolute;left:0;top:.1em;
+  font-family:'Archivo';font-weight:700;font-size:9.5pt;color:var(--gold-deep)
+}
+ul.plain{list-style:none;max-width:70ch}
+ul.plain li{padding-left:6mm;position:relative;margin-bottom:2.5mm}
+ul.plain li::before{content:'';position:absolute;left:0;top:.62em;width:2.6mm;height:1.4px;background:var(--gold-deep)}
+
+.chips{display:flex;flex-wrap:wrap;gap:2mm}
+.chip{
+  font-family:'Archivo';font-size:8.5pt;font-weight:500;padding:1.8mm 3.2mm;
+  border:1px solid var(--gold-deep);color:var(--bronze)
+}
+
+/* ---------- figuras ---------- */
+figure{break-inside:avoid}
+figcaption{
+  font-family:'Archivo';font-size:7.5pt;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--bronze);margin-bottom:4mm
+}
+.fig-note{font-size:8.5pt;color:var(--ink-soft);margin-top:3mm;font-family:'Archivo'}
+.bars{display:grid;grid-template-columns:auto 1fr auto;column-gap:4mm;row-gap:3mm;align-items:center;font-family:'Archivo';font-size:9pt}
+.bars .lab{white-space:nowrap;font-weight:500}
+.bars .track{height:7mm;position:relative;background:#efe9dd}
+.bars .fill{display:block;height:100%;background:var(--gold-mark)}
+.bars .val{font-weight:700;white-space:nowrap}
+.split{display:flex;height:11mm;font-family:'Archivo';font-weight:700;font-size:9.5pt}
+.split div{display:flex;align-items:center;padding:0 3mm;color:#fff}
+.split .a{background:var(--gold-mark);color:var(--ink)}
+.split .b{background:var(--clay);margin-left:1px}
+
+.rules{max-width:70ch}
+.rules li{margin-bottom:4mm}
+.rules b{font-family:'Archivo';font-weight:700}
+
+.foot-note{font-size:9pt;color:var(--ink-soft);max-width:70ch;border-top:1px solid var(--rule);padding-top:3.5mm}
+</style>
+</head>
+<body>
+
+<!-- ======================= CAPA ======================= -->
+<section class="cover">
+  <div class="cover__gold">
+    <div class="cover__org">Ludmilla Rabelo Estética Avançada · Goiânia</div>
+    <h1 class="cover__title">Plano<br>de ataque</h1>
+    <p class="cover__hook">R$ 239 mil por ano em cinco ações. Nenhuma delas custa mídia.</p>
+  </div>
+  <div class="cover__body">
+    <div class="cover__monday">
+      <b>Segunda-feira de manhã</b>
+      <p>Ligar para 26 clientes que estão perdendo a clínica sem ninguém notar. Juntos, gastaram R$ 273.534 nos últimos doze meses, e as duas maiores da casa estão entre eles. A lista com nome e telefone está na seção 01.</p>
+    </div>
+    <div class="cover__meta">
+      <span>20 de agosto de 2026</span>
+      <span>Uso interno · contém dados pessoais</span>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= RESUMO ======================= -->
+<section class="sec">
+  <div class="sec__num">00</div>
+  <div>
+    <div class="sec__head">
+      <h2>O que fazer nesta semana</h2>
+      <p>Cinco frentes. Nenhuma depende de anúncio, agência ou desconto.</p>
+    </div>
+    <div class="sec__body">
+      <table>
+        <thead><tr>
+          <th style="width:6mm">#</th><th>Ação</th><th style="width:32mm">Quem faz</th>
+          <th style="width:24mm">Esforço</th><th class="num" style="width:30mm">Retorno / ano</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><b>01</b></td><td>Ligar para as 26 clientes em risco</td><td>Ludmilla ou gerente</td><td>2 dias</td><td class="num"><b>R$ 109 mil</b></td></tr>
+          <tr><td><b>02</b></td><td>Confirmação ativa de agenda, 48h e 4h antes</td><td>Recepção</td><td>1 dia para montar</td><td class="num"><b>R$ 97 mil</b></td></tr>
+          <tr><td><b>03</b></td><td>Tornar o campo Origem obrigatório</td><td>Recepção</td><td>1 hora</td><td class="num">destrava a medição</td></tr>
+          <tr><td><b>04</b></td><td>Renegociar a taxa de cartão</td><td>Ludmilla</td><td>2 ligações</td><td class="num"><b>R$ 9,6 mil</b></td></tr>
+          <tr><td><b>05</b></td><td>Reativar 40 clientes de alto valor</td><td>Recepção</td><td>1 semana</td><td class="num"><b>R$ 23 mil</b></td></tr>
+          <tr class="tot"><td></td><td colspan="3">Total das cinco frentes</td><td class="num">R$ 239 mil</td></tr>
+        </tbody>
+      </table>
+
+      <figure style="margin-top:9mm">
+        <figcaption>De onde vêm os R$ 239 mil</figcaption>
+        <div class="bars">
+          <span class="lab">Clientes em risco</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val">R$ 109 mil</span>
+          <span class="lab">Agenda recuperada</span><span class="track"><span class="fill" style="width:89%"></span></span><span class="val">R$ 97 mil</span>
+          <span class="lab">Reativação alto valor</span><span class="track"><span class="fill" style="width:21.1%"></span></span><span class="val">R$ 23 mil</span>
+          <span class="lab">Taxa de cartão</span><span class="track"><span class="fill" style="width:8.8%"></span></span><span class="val">R$ 9,6 mil</span>
+        </div>
+        <p class="fig-note">Estimativas conservadoras sobre o histórico de doze meses. A conta de cada uma está na última página.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 01 ======================= -->
+<section class="sec sec--flow sec--break">
+  <div class="sec__num">01</div>
+  <div>
+    <div class="sec__head">
+      <h2>As 26 clientes em risco</h2>
+      <p>Comece por aqui. É a ação de maior retorno e a mais barata do plano.</p>
+    </div>
+    <div class="sec__body">
+      <p>Duas coisas apagam uma cliente boa, e nenhuma das duas aparece na agenda do dia.</p>
+
+      <ul class="plain">
+        <li><b>Ela parou de comprar.</b> Continua vindo, queimando as sessões que já pagou, mas não fecha nada novo há meses. A receita para bem antes da presença. Quando ela some, o pacote acabou faz tempo e a conversa já passou.</li>
+        <li><b>Ela está sumindo.</b> Vinha toda semana no trimestre passado, hoje vem uma vez por mês. Ninguém estranha, porque ela ainda aparece.</li>
+      </ul>
+
+      <p>Juntas, estas 26 clientes gastaram <em class="n">R$ 273.534</em> nos últimos doze meses. As duas maiores da clínica estão nesta lista.</p>
+
+      <div class="call">
+        <div class="call__lab">Como ler a tabela</div>
+        <p>As duas primeiras colunas de número contam a história inteira. A Tatiane veio <b>há 8 dias</b> e não compra <b>há 68</b>: está terminando o pacote e ninguém ofereceu o próximo. A Lívia não vem há 68 dias e não compra há 194: essa está quase perdida.</p>
+      </div>
+
+      <div class="call">
+        <div class="call__lab">Os dois roteiros, 30 segundos cada</div>
+        <p><b>Não compra:</b> “Oi [nome], é a [seu nome] da Ludmilla Rabelo. Vi que você está terminando o seu [tratamento] e queria combinar o que vem depois, para não perder o resultado que você já conquistou. Consigo uma avaliação [dia] ou [dia].”</p>
+        <p><b>Sumindo:</b> “Oi [nome], é a [seu nome] da Ludmilla Rabelo. Notei que você espaçou bastante as sessões nos últimos meses e queria entender se está tudo bem, se foi agenda, horário, alguma coisa que a gente possa ajustar.”</p>
+      </div>
+
+      <div class="warn">
+        <div class="call__lab">Duas regras</div>
+        <p><b>É ligação, não WhatsApp.</b> Cliente de R$ 30 mil por ano não entra em lista de transmissão.<br>
+        <b>Sem desconto na primeira ligação.</b> Pergunte por que parou antes de oferecer qualquer coisa.</p>
+      </div>
+
+      <table style="margin-top:6mm">
+        <thead><tr>
+          <th style="width:6mm"></th><th>Cliente</th><th style="width:29mm">Celular</th>
+          <th class="num" style="width:16mm">Sem<br>comprar</th><th class="num" style="width:13mm">Sem<br>vir</th>
+          <th style="width:21mm">Sinal</th><th class="num" style="width:22mm">Gastou 12m</th>
+        </tr></thead>
+        <tbody>
+<!--LOTE1-->
+        </tbody>
+      </table>
+      <p class="fig-note">Em vermelho, quem já passou de 90 dias sem comprar. Antes de ligar, confira prontuário, plano ativo e situação financeira. Quem sumiu há mais de 90 dias não está aqui: essa é a lista de reativação, na seção 05.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 02 ======================= -->
+<section class="sec">
+  <div class="sec__num">02</div>
+  <div>
+    <div class="sec__head">
+      <h2>Parar de perder agenda</h2>
+      <p>O maior vazamento da clínica não está no marketing. Está na agenda.</p>
+    </div>
+    <div class="sec__body">
+      <figure>
+        <figcaption>Horários resolvidos nos últimos 24 meses</figcaption>
+        <div class="split">
+          <div class="a" style="width:67.7%">Compareceu · 67,7%</div>
+          <div class="b" style="width:32.3%">Não compareceu · 32,3%</div>
+        </div>
+        <p class="fig-note">Desmarcado 27,5% · Cancelado 2,8% · Falhou 2,0%. Total de 12.598 horários no período.</p>
+      </figure>
+
+      <p>São cerca de <em class="r">1.938 horários perdidos por ano</em>. A R$ 250 de receita por atendimento, isso é aproximadamente R$ 484 mil escorrendo pelo ralo. Recuperar só um quinto já vale <em class="n">R$ 97 mil por ano</em>.</p>
+
+      <ol class="steps">
+        <li>Mensagem automática <b>48 horas antes</b>, pedindo resposta “SIM”.</li>
+        <li>Mensagem <b>4 horas antes</b>, lembrete simples.</li>
+        <li>Quem não responder a de 48 horas, a <b>recepção liga</b>.</li>
+        <li>Vaga liberada com 48 horas de antecedência vai para a <b>lista de espera</b>, usando os nomes da seção 05.</li>
+      </ol>
+
+      <p>Reforce a confirmação em <b>terça, quinta e sexta</b>. São os dias com pior comparecimento da semana, todos em torno de 66%.</p>
+
+      <div class="call">
+        <div class="call__lab">Meta</div>
+        <p>Comparecimento de 67,7% para 74% em sessenta dias.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 03 ======================= -->
+<section class="sec">
+  <div class="sec__num">03</div>
+  <div>
+    <div class="sec__head">
+      <h2>Origem obrigatória no cadastro</h2>
+      <p>Uma hora de trabalho. Custo zero. É o que separa decisão de chute.</p>
+    </div>
+    <div class="sec__body">
+      <p><em class="r">84% das vendas não têm origem registrada.</em> Sem isso, é impossível saber se o Instagram, a parceria ou a indicação trazem dinheiro. Hoje, toda decisão de marketing na clínica é palpite.</p>
+      <p>“Parceria” já responde por <em class="n">15,7% da receita</em>, cerca de R$ 159 mil, e não dá para saber qual parceiro. Instagram aparece em nove vendas, o que não prova que o canal é ruim: prova que ninguém preenche o campo.</p>
+
+      <p>Lista fechada. A recepção escolhe uma opção, sem campo livre:</p>
+      <div class="chips">
+        <span class="chip">Instagram orgânico</span><span class="chip">Meta Ads</span><span class="chip">Google</span>
+        <span class="chip">Indicação de cliente</span><span class="chip">Parceiro: [nome]</span>
+        <span class="chip">Evento</span><span class="chip">Cliente recorrente</span>
+      </div>
+
+      <div class="call">
+        <div class="call__lab">Meta</div>
+        <p>95% das vendas novas com origem preenchida, a partir de segunda-feira. Em sessenta dias você terá dado real para decidir onde investir.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 04 ======================= -->
+<section class="sec">
+  <div class="sec__num">04</div>
+  <div>
+    <div class="sec__head">
+      <h2>Taxa de cartão</h2>
+      <p>O único número deste plano que é dinheiro certo, não estimativa de conversão.</p>
+    </div>
+    <div class="sec__body">
+      <p>Cartão responde por 45,5% das entradas, cerca de R$ 419,8 mil, com taxa efetiva de <em class="r">6,79%</em>. Foram R$ 28,5 mil pagos em taxas no ano. Está caro para esse volume.</p>
+      <p>Cote com duas outras adquirentes e use as propostas como alavanca com a atual. Chegando a 4,5%, a economia é de <em class="n">R$ 9,6 mil por ano</em>, sem vender nada a mais.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 05 ======================= -->
+<section class="sec">
+  <div class="sec__num">05</div>
+  <div>
+    <div class="sec__head">
+      <h2>Reativação de alto valor</h2>
+      <p>Quarenta clientes que gastaram R$ 153 mil e simplesmente pararam de aparecer.</p>
+    </div>
+    <div class="sec__body">
+      <p>Estão na aba <b>Lote 2</b> da planilha. Fluxo: WhatsApp individual, nunca transmissão. Sem resposta em 48 horas, a recepção liga.</p>
+
+      <div class="call">
+        <div class="call__lab">Mensagem base</div>
+        <p>“Oi [nome], aqui é a [seu nome] da Ludmilla Rabelo. Faz um tempo que você não aparece e lembrei de você por causa do seu [tratamento]. Quer que eu reserve um horário de reavaliação? Sem compromisso.”</p>
+      </div>
+
+      <p>Ritmo de 25 a 30 contatos por semana. Não dispare os 40 de uma vez: a agenda não absorve e a recepção não consegue dar atenção a cada um.</p>
+      <p><b>Meta:</b> 15% agendam, 10% comparecem.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 06 ======================= -->
+<section class="sec">
+  <div class="sec__num">06</div>
+  <div>
+    <div class="sec__head">
+      <h2>Os quatro lotes</h2>
+      <p>258 clientes, ordenados por quanto valem e por quando devem ser tocados.</p>
+    </div>
+    <div class="sec__body">
+      <table>
+        <thead><tr>
+          <th>Aba da planilha</th><th class="num" style="width:20mm">Clientes</th>
+          <th class="num" style="width:28mm">Valor 12m</th><th style="width:28mm">Quando</th><th style="width:42mm">Canal</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><b>Lote 1</b> · Em risco agora</td><td class="num">26</td><td class="num">R$ 273.534</td><td>Esta semana</td><td>Ligação</td></tr>
+          <tr><td><b>Lote 2</b> · Reativação alto valor</td><td class="num">40</td><td class="num">R$ 153.157</td><td>Semanas 1 e 2</td><td>WhatsApp, depois ligação</td></tr>
+          <tr><td><b>Lote 3</b> · VIP ativo e retenção</td><td class="num">43</td><td class="num">R$ 317.092</td><td>Contínuo</td><td>No próprio atendimento</td></tr>
+          <tr><td><b>Lote 4</b> · Cross-sell e cauda</td><td class="num">149</td><td class="num">R$ 109.798</td><td>Semanas 3 a 8</td><td>WhatsApp, 25 a 30 por semana</td></tr>
+        </tbody>
+      </table>
+      <p class="fig-note">Arquivo: lista_ataque_belle.xlsx. Cada linha traz celular, última visita, dias sem vir, dias sem comprar, ritmo de compra, valor gasto, taxa de comparecimento, o que a cliente já faz, o que sugerir e por quê.</p>
+
+      <div class="warn">
+        <div class="call__lab">Grupo de controle</div>
+        <p>Separe 10% de cada lote e não fale com essas pessoas. Sem isso, você nunca saberá se a campanha funcionou ou se a cliente teria voltado sozinha.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 07 ======================= -->
+<section class="sec">
+  <div class="sec__num">07</div>
+  <div>
+    <div class="sec__head">
+      <h2>Ordem de execução</h2>
+      <p>Quatro semanas, na sequência em que as coisas se sustentam.</p>
+    </div>
+    <div class="sec__body">
+      <table>
+        <thead><tr><th style="width:22mm">Semana</th><th>O que acontece</th></tr></thead>
+        <tbody>
+          <tr><td class="tight"><b>1</b></td><td class="tight">Lote 1, 26 ligações. Origem obrigatória no cadastro. Montar a confirmação de 48h e 4h.</td></tr>
+          <tr><td class="tight"><b>2</b></td><td class="tight">Lote 2, primeiros 25 a 30 contatos. Confirmação de agenda já rodando. Cotar adquirentes.</td></tr>
+          <tr><td class="tight"><b>3</b></td><td class="tight">Restante do Lote 2. Início do Lote 4. Lote 3 abordado no balcão.</td></tr>
+          <tr><td class="tight"><b>4</b></td><td class="tight">Segunda onda do Lote 4. Fechar a nova taxa de cartão. Primeira reunião de números.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="call">
+        <div class="call__lab">A reunião da semana 4, seis números na mesa</div>
+        <p>1. Quantas do Lote 1 voltaram a comprar. 2. Taxa de comparecimento, era 67,7%. 3. Percentual de vendas com origem preenchida, era 16%. 4. Agendamentos vindos das campanhas. 5. Receita da semana contra a mesma semana do ano passado. 6. Nova taxa de cartão.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 08 ======================= -->
+<section class="sec">
+  <div class="sec__num">08</div>
+  <div>
+    <div class="sec__head">
+      <h2>Regras que não podem ser quebradas</h2>
+    </div>
+    <div class="sec__body">
+      <ol class="steps rules">
+        <li><b>Nada de anúncio de medicamento de emagrecimento.</b> Agonistas de GLP-1 exigem receita retida desde 23 de junho de 2025, e medicamento sob prescrição não pode ser anunciado ao público. A comunicação é educativa e leva para avaliação médica, sem prometer resultado e sem citar o fármaco.</li>
+        <li><b>Sem desconto automático.</b> Desconto é a última ferramenta, não a primeira. Hoje o desconto representa 0,16% do faturamento: isso é uma força da clínica, não um problema a corrigir.</li>
+        <li><b>Consentimento e opt-out.</b> Quem pedir para não receber sai da lista na hora, sem discussão.</li>
+        <li><b>A planilha tem nome e celular.</b> Não vai para grupo de WhatsApp, não vai para agência, não sai do computador da clínica.</li>
+        <li><b>Antes de ligar, olhe o prontuário.</b> Contraindicação, pendência financeira, plano ativo. A sugestão da planilha é assunto de conversa, nunca indicação clínica.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 09 ======================= -->
+<section class="sec">
+  <div class="sec__num">09</div>
+  <div>
+    <div class="sec__head">
+      <h2>De onde vêm as estimativas</h2>
+      <p>Todo número deste plano tem uma conta atrás. Nenhum deles é promessa.</p>
+    </div>
+    <div class="sec__body">
+      <table>
+        <thead><tr><th style="width:52mm">Item</th><th>Conta</th></tr></thead>
+        <tbody>
+          <tr><td class="tight"><b>Clientes em risco</b><br><span class="dim">R$ 109 mil</span></td><td class="tight">R$ 273.534 em risco, multiplicado por 40% de recuperação.</td></tr>
+          <tr><td class="tight"><b>Agenda</b><br><span class="dim">R$ 97 mil</span></td><td class="tight">1.938 horários perdidos por ano, 20% recuperados, a R$ 250 de receita por atendimento.</td></tr>
+          <tr><td class="tight"><b>Cartão</b><br><span class="dim">R$ 9,6 mil</span></td><td class="tight">R$ 419,8 mil multiplicados pela diferença entre 6,79% e 4,5%.</td></tr>
+          <tr><td class="tight"><b>Reativação</b><br><span class="dim">R$ 23 mil</span></td><td class="tight">R$ 153.157 multiplicados por 15% de conversão.</td></tr>
+        </tbody>
+      </table>
+      <p class="foot-note">Os R$ 250 por atendimento vêm de R$ 1.017.515 em vendas divididos por aproximadamente 4.068 atendimentos no ano. É um indicador gerencial, não a receita exata de cada horário. Fontes: Demonstrativo de Vendas Detalhado, Relatório de Movimentação e Relatório de Atendimentos do Belle, recorte de 19/08/2025 a 19/08/2026.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

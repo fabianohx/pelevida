@@ -1,0 +1,1515 @@
+<title>Pelevia</title>
+<style>
+/* @@FONTS@@ */
+/* @@CORE@@ */
+
+/* ═══════════ específico das telas ═══════════ */
+
+.screen{display:none;padding:var(--sp-xl);}
+.screen.on{display:block;}
+
+.hero{
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-xxl);
+  padding-bottom:var(--sp-lg);margin-bottom:var(--sp-lg);
+  border-bottom:1px solid var(--hairline-soft);
+}
+.hero .cap{font-size:var(--t-caption-sm);color:var(--muted);}
+.hero .num{font-size:var(--t-rating);font-weight:700;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums;}
+.hero .money{font-size:var(--t-display-lg);font-weight:500;letter-spacing:-.44px;font-variant-numeric:tabular-nums;}
+.hero .side{padding-bottom:var(--sp-md);}
+.hero p{margin:0 0 var(--sp-md);max-width:38ch;font-size:var(--t-body-sm);color:var(--muted);line-height:1.5;}
+
+
+.states{display:flex;flex-wrap:wrap;gap:var(--sp-sm);margin-bottom:var(--sp-lg);}
+.states button{
+  padding:8px 16px;border-radius:var(--r-full);
+  font-size:var(--t-body-sm);font-weight:500;color:var(--muted);
+  border:1px solid var(--hairline);background:var(--canvas);
+  transition:background .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease);
+}
+.states button:hover{background:var(--surface-soft);color:var(--ink);border-color:var(--border-strong);}
+.states button[aria-pressed="true"]{background:var(--ink);color:var(--on-dark);border-color:var(--ink);font-weight:600;}
+
+.radar-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--sp-xxl);align-items:start;}
+.stack{display:flex;flex-direction:column;gap:var(--sp-base);max-width:660px;}
+
+.side-panel{border:1px solid var(--hairline-soft);border-radius:var(--r-md);overflow:hidden;}
+.side-panel + .side-panel{margin-top:var(--sp-base);}
+.side-panel h4{
+  margin:0;padding:var(--sp-md) var(--sp-base);
+  font-size:var(--t-tag);font-weight:700;letter-spacing:.32px;text-transform:uppercase;
+  color:var(--muted);background:var(--surface-soft);border-bottom:1px solid var(--hairline-soft);
+}
+.side-panel .rows > div{
+  display:flex;justify-content:space-between;gap:var(--sp-md);align-items:baseline;
+  padding:var(--sp-md) var(--sp-base);border-bottom:1px solid var(--hairline-soft);
+  font-size:var(--t-caption-sm);color:var(--muted);
+}
+.side-panel .rows > div:last-child{border-bottom:0;}
+.side-panel .rows b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;}
+.side-panel .rows .bad b{color:var(--error);}
+.side-panel p{margin:0;padding:var(--sp-base);font-size:var(--t-caption-sm);color:var(--muted);line-height:1.5;}
+.side-panel p b{color:var(--ink);font-weight:600;}
+
+.rcard-top{
+  display:flex;align-items:baseline;gap:var(--sp-base);
+  padding:var(--sp-lg) var(--sp-lg) var(--sp-base);
+  border-bottom:1px solid var(--hairline-soft);
+}
+.rcard-top .name{font-size:var(--t-display-sm);font-weight:600;letter-spacing:-.18px;}
+.rcard-top .val{margin-left:auto;text-align:right;white-space:nowrap;}
+.rcard-top .val b{display:block;font-size:var(--t-display-md);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;}
+.rcard-top .val span{font-size:var(--t-caption-sm);color:var(--muted);}
+
+.why{padding:var(--sp-base) var(--sp-lg);font-size:var(--t-body-sm);color:var(--body);line-height:1.5;}
+.why b{color:var(--ink);font-weight:600;}
+.why .calc{
+  display:block;margin-top:var(--sp-xs);font-size:var(--t-caption-sm);
+  color:var(--muted-soft);font-variant-numeric:tabular-nums;
+}
+
+.card .flag{margin:0 var(--sp-lg) var(--sp-base);}
+
+.bubble{
+  margin:0 var(--sp-lg) var(--sp-base);padding:var(--sp-base);
+  background:var(--surface-soft);border-radius:var(--r-md);
+  font-size:var(--t-body);line-height:1.5;max-width:46ch;
+}
+.bubble .meta{display:block;margin-top:var(--sp-md);font-size:var(--t-caption-sm);color:var(--muted);}
+
+.editor{
+  margin:0 var(--sp-lg) var(--sp-base);width:calc(100% - var(--sp-lg) * 2);max-width:46ch;
+  font:inherit;font-size:var(--t-body);line-height:1.5;color:var(--ink);
+  padding:var(--sp-base);background:var(--canvas);
+  border:1px solid var(--ink);border-radius:var(--r-md);
+  box-shadow:inset 0 0 0 1px var(--ink);resize:vertical;min-height:120px;
+}
+
+.acts{display:flex;gap:var(--sp-md);padding:0 var(--sp-lg) var(--sp-lg);flex-wrap:wrap;align-items:center;}
+.reason{display:flex;gap:var(--sp-md);align-items:center;padding:0 var(--sp-lg) var(--sp-lg);}
+.reason input{
+  flex:1;font:inherit;font-size:var(--t-body-sm);padding:12px 14px;color:var(--ink);
+  border:1px solid var(--hairline);border-radius:var(--r-sm);background:var(--canvas);
+}
+.reason input::placeholder{color:var(--muted-soft);}
+
+
+.empty{max-width:58ch;}
+.empty h3{font-size:var(--t-display-xl);font-weight:700;line-height:1.3;margin:0 0 var(--sp-base);}
+.empty p{margin:0 0 var(--sp-lg);color:var(--body);font-size:var(--t-body);line-height:1.5;}
+.tally{max-width:440px;border:1px solid var(--hairline-soft);border-radius:var(--r-md);overflow:hidden;}
+.tally div{
+  display:flex;justify-content:space-between;gap:var(--sp-lg);
+  padding:var(--sp-md) var(--sp-base);border-bottom:1px solid var(--hairline-soft);
+  font-size:var(--t-body-sm);font-variant-numeric:tabular-nums;
+}
+.tally div:last-child{border-bottom:0;}
+.tally div b{font-weight:600;}
+
+.skel{max-width:660px;display:flex;flex-direction:column;gap:var(--sp-base);}
+.skel .row{
+  border:1px solid var(--hairline-soft);border-radius:var(--r-md);padding:var(--sp-lg);
+  display:flex;flex-direction:column;gap:var(--sp-md);
+}
+
+/* cliente */
+.client-head{
+  display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-base) var(--sp-xl);
+  padding-bottom:var(--sp-lg);border-bottom:1px solid var(--hairline-soft);margin-bottom:var(--sp-lg);
+}
+.client-head h2{margin:0;font-size:var(--t-display-xl);font-weight:700;line-height:1.3;}
+.facts{display:flex;flex-wrap:wrap;gap:0 var(--sp-xl);margin-left:auto;}
+.facts div{font-size:var(--t-caption-sm);color:var(--muted);}
+.facts b{display:block;font-size:var(--t-display-sm);font-weight:600;color:var(--ink);letter-spacing:-.18px;font-variant-numeric:tabular-nums;}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:var(--sp-xxl);align-items:start;}
+
+.note-entry{padding:var(--sp-base) 0;border-bottom:1px solid var(--hairline-soft);}
+.note-entry .when{font-size:var(--t-caption-sm);color:var(--muted);margin-bottom:var(--sp-xs);}
+.note-entry p{margin:0;font-size:var(--t-body-sm);line-height:1.6;max-width:66ch;color:var(--body);}
+
+.credit{background:var(--surface-soft);border-radius:var(--r-md);padding:var(--sp-lg);}
+.credit .cap{font-size:var(--t-caption-sm);color:var(--muted);}
+.credit .big{font-size:var(--t-display-md);font-weight:700;line-height:1.2;margin:var(--sp-xs) 0 var(--sp-sm);font-variant-numeric:tabular-nums;}
+.credit p{margin:0;font-size:var(--t-caption-sm);color:var(--muted);line-height:1.5;}
+
+/* piloto */
+.offer{
+  max-width:640px;margin:0 0 var(--sp-xl);padding:var(--sp-lg);
+  border:1px solid var(--hairline);border-radius:var(--r-md);box-shadow:var(--shadow);
+}
+.offer h3{margin:0 0 var(--sp-sm);font-size:var(--t-title);font-weight:600;}
+.offer p{margin:0 0 var(--sp-base);font-size:var(--t-body-sm);line-height:1.5;max-width:54ch;color:var(--body);}
+.offer p b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;}
+.offer .acts{display:flex;gap:var(--sp-md);padding:0;}
+
+/* fechamento */
+.narr{max-width:64ch;font-size:var(--t-body);line-height:1.6;color:var(--body);}
+.narr p{margin:0 0 var(--sp-base);}
+.narr b{color:var(--ink);font-weight:600;}
+.narr .est{
+  display:inline-block;font-size:var(--t-tag);font-weight:700;letter-spacing:.32px;
+  text-transform:uppercase;padding:2px 6px;border-radius:var(--r-full);
+  border:1px solid var(--hairline);color:var(--muted);white-space:nowrap;
+}
+
+/* app do profissional */
+.phone-stage{display:flex;gap:var(--sp-xxl);flex-wrap:wrap;align-items:flex-start;}
+.phone{
+  width:330px;flex:none;background:var(--canvas);
+  border:1px solid var(--hairline);border-radius:var(--r-xl);overflow:hidden;
+  box-shadow:var(--shadow);
+}
+.phone-bar{
+  padding:var(--sp-lg) var(--sp-base) var(--sp-base);
+  display:flex;align-items:baseline;justify-content:space-between;
+  border-bottom:1px solid var(--hairline-soft);
+}
+.phone-bar b{font-size:var(--t-display-sm);font-weight:600;letter-spacing:-.18px;}
+.phone-bar span{font-size:var(--t-caption-sm);color:var(--muted);}
+.slot{
+  padding:var(--sp-base);border-bottom:1px solid var(--hairline-soft);
+  display:flex;gap:var(--sp-base);align-items:baseline;
+}
+.slot .hh{font-size:var(--t-body-sm);font-weight:600;width:48px;flex:none;font-variant-numeric:tabular-nums;}
+.slot .who{font-size:var(--t-body-sm);font-weight:600;}
+.slot .svc{font-size:var(--t-caption-sm);color:var(--muted);}
+.slot.now{background:var(--surface-soft);}
+.slot .mk{margin-left:auto;}
+.slot-open{padding:var(--sp-base);background:var(--surface-soft);border-bottom:1px solid var(--hairline-soft);}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-md);}
+.shot{
+  height:84px;background:var(--surface-strong);border-radius:var(--r-md);
+  display:flex;align-items:center;justify-content:center;
+  font-size:var(--t-caption-sm);color:var(--muted);
+}
+.slot-open .acts{display:flex;gap:var(--sp-md);margin-top:var(--sp-base);padding:0;}
+
+.side-note{max-width:40ch;font-size:var(--t-body-sm);color:var(--muted);line-height:1.6;}
+.side-note h3{font-size:var(--t-title);font-weight:600;color:var(--ink);margin:0 0 var(--sp-sm);}
+.side-note p{margin:0 0 var(--sp-lg);}
+
+@media (max-width:1100px){
+  .shell{grid-template-columns:1fr;}
+  .shell-rail{position:static;height:auto;}
+  .shell-nav{flex-direction:row;flex-wrap:wrap;}
+  .shell-nav .grp{display:none;}
+  .shell-nav button{width:auto;}
+  .shell-foot{flex-direction:row;justify-content:space-between;align-items:center;}
+  .cols{grid-template-columns:1fr;}
+  .radar-grid{grid-template-columns:1fr;gap:var(--sp-xl);}
+  .screen{padding:var(--sp-lg);}
+  .shell-top{height:auto;padding:var(--sp-base) var(--sp-lg);flex-wrap:wrap;}
+  .searchbar{min-width:0;flex:1;}
+}
+</style>
+
+<div class="shell">
+
+  <div class="shell-rail">
+    <button class="clinic">
+      <span class="mark">LR</span>
+      <span class="txt">
+        <b>Ludmilla Rabelo</b>
+        <span>Goiânia · GO</span>
+      </span>
+      <span class="chev">▾</span>
+    </button>
+
+    <nav class="shell-nav">
+      <div class="grp">Hoje</div>
+      <button data-go="radar" aria-current="true"><span>Radar</span><em>5</em></button>
+      <button data-go="agenda"><span>Agenda</span><em>9</em></button>
+      <div class="grp">Operação</div>
+      <button data-go="clientes"><span>Clientes</span><em></em></button>
+      <button data-go="pacotes"><span>Pacotes</span><em></em></button>
+      <div class="grp">Financeiro</div>
+      <button data-go="caixa"><span>Caixa</span><em>1</em></button>
+      <button data-go="planos"><span>Planos</span><em>3</em></button>
+      <button data-go="fechamento"><span>Fechamento</span><em></em></button>
+      <button data-go="estoque"><span>Estoque</span><em>4</em></button>
+      <div class="grp">Sistema</div>
+      <button data-go="piloto"><span>Piloto automático</span><em>1</em></button>
+      <button data-go="app"><span>App do profissional</span><em></em></button>
+    </nav>
+
+    <div class="shell-foot">
+      <div class="conn">
+        <span class="mk done"></span>
+        <span>WhatsApp <b>conectado</b> · oficial</span>
+      </div>
+      <div class="me">
+        <span class="av">S</span>
+        <span class="txt">
+          Sirlene Matos
+          <span>Recepção</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="shell-main">
+    <div class="shell-top">
+      <div class="ctx">
+        <b id="ctx-title">Radar</b>
+        <span id="ctx-sub">quinta, 21 de agosto · 5 para decidir</span>
+      </div>
+      <div class="searchbar" style="margin-left:auto">
+        <div class="seg">
+          <b>Buscar</b>
+          <span>Cliente, venda, produto</span>
+        </div>
+        <kbd>⌘K</kbd>
+        <span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-linecap="round"/><path d="M16.5 16.5 L21 21" stroke-linecap="round"/></svg></span>
+      </div>
+      <button class="btn" id="primary">Novo agendamento</button>
+    </div>
+
+    <!-- ══════════ RADAR ══════════ -->
+    <section class="screen on" id="radar">
+
+      <div data-view="full">
+        <div class="hero">
+          <div>
+            <div class="cap">Para decidir hoje</div>
+            <div class="num" id="count">5</div>
+          </div>
+          <div class="side">
+            <div class="cap">Valor na fila</div>
+            <div class="money">R$ 8.350</div>
+          </div>
+          <div class="side">
+            <p>Gente em que vale a pena um humano pensar antes de falar. O resto já saiu sozinho.</p>
+          </div>
+        </div>
+
+        </div>
+
+      <div class="states" role="group" aria-label="Estados da tela">
+        <button data-state="full" aria-pressed="true">Fila cheia</button>
+        <button data-state="empty" aria-pressed="false">Fila zerada</button>
+        <button data-state="first" aria-pressed="false">Primeiro dia</button>
+        <button data-state="load" aria-pressed="false">Carregando</button>
+      </div>
+
+      <div data-view="full">
+       <div class="radar-grid">
+        <div>
+        <div class="stack" id="stack">
+
+          <article class="card">
+            <div class="rcard-top">
+              <span class="name">Renata Alcântara</span>
+              <span class="val"><b>R$ 3.400</b><span>estimado</span></span>
+            </div>
+            <div class="why">
+              <b>Continua vindo, parou de comprar.</b> Esteve aqui 9 vezes nos últimos 90 dias
+              queimando pacote, mas não compra nada há <b>63 dias</b>. O intervalo normal dela é 28.
+              <span class="calc">R$ 4.250 nos últimos 12 meses × 80% = R$ 3.400</span>
+            </div>
+            <div class="bubble">Oi, Renata! Tudo bem? Vi que suas sessões do pacote estão terminando. A Ludmilla queria conversar com você sobre os próximos passos antes de acabar. Consegue passar aqui essa semana?<span class="meta">WhatsApp · 186 caracteres</span></div>
+            <div class="acts">
+              <button class="btn" data-act="send">Mandar</button>
+              <button class="btn secondary" data-act="edit">Editar</button>
+              <button class="btn text" data-act="skip">Agora não</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="rcard-top">
+              <span class="name">Beatriz Nogueira</span>
+              <span class="val"><b>R$ 1.460</b><span>estimado</span></span>
+            </div>
+            <div class="why">
+              A automática foi <b>duas vezes</b> e não teve resposta: 2 e 12 de agosto.
+              Sumiu há 134 dias. Antes disso vinha todo mês.
+              <span class="calc">R$ 4.420 nos últimos 12 meses × 33% (sumida há mais de 120 dias)</span>
+            </div>
+            <div class="flag">
+              <b>Trocar de abordagem.</b>
+              Duas mensagens sem resposta. A sugestão aqui é ligar, não mandar a terceira.
+            </div>
+            <div class="acts">
+              <button class="btn" data-act="send">Marcar para ligar</button>
+              <button class="btn text" data-act="skip">Agora não</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="rcard-top">
+              <span class="name">Juliana Ferraz</span>
+              <span class="val"><b>R$ 1.400</b><span>crédito parado</span></span>
+            </div>
+            <div class="why">
+              O plano vence em <b>9 dias</b> com <b>R$ 1.400</b> de crédito sem usar.
+              Ela vem desde 2024 e nunca deixou vencer.
+              <span class="calc">Crédito acumulado R$ 1.400 · 3 sessões possíveis até o vencimento</span>
+            </div>
+            <div class="flag lock">
+              <b>Sempre manual.</b>
+              Mensagem sobre dinheiro nunca ganha piloto automático, não importa quantas vezes a IA acerte.
+            </div>
+            <div class="bubble">Oi, Juliana! Seu plano renova dia 30 e você ainda tem crédito pra usar. Dá pra encaixar até três sessões antes disso. Quer que eu segure um horário?<span class="meta">WhatsApp · 152 caracteres</span></div>
+            <div class="acts">
+              <button class="btn" data-act="send">Mandar</button>
+              <button class="btn secondary" data-act="edit">Editar</button>
+              <button class="btn text" data-act="skip">Agora não</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="rcard-top">
+              <span class="name">Maria Souza</span>
+              <span class="val"><b>R$ 1.200</b><span>estimado</span></span>
+            </div>
+            <div class="why">
+              Botox em <b>12 de maio</b>, há <b>97 dias</b>. O ciclo dela é de 90.
+              Voltou 4 vezes em 2 anos, sempre com a Ludmilla.
+              <span class="calc">R$ 1.500 de ticket médio × 80% de chance de voltar = R$ 1.200</span>
+            </div>
+            <div class="bubble">Oi, Maria! Aqui é da clínica. Seu botox foi em maio, já deu o tempinho de repetir. A Ludmilla tem quinta 14h ou sexta 10h. Qual fica melhor pra você?<span class="meta">WhatsApp · 156 caracteres</span></div>
+            <div class="acts">
+              <button class="btn" data-act="send">Mandar</button>
+              <button class="btn secondary" data-act="edit">Editar</button>
+              <button class="btn text" data-act="skip">Agora não</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="rcard-top">
+              <span class="name">Camila Prado</span>
+              <span class="val"><b>R$ 890</b><span>estimado</span></span>
+            </div>
+            <div class="why">
+              Primeira vez em <b>24 de julho</b>. Não remarcou. Faltam <b>2 dias</b> para fechar
+              a janela de 30, onde a chance de voltar cai de 20% para quase nada.
+              <span class="calc">R$ 890 de ticket da primeira compra × janela ainda aberta</span>
+            </div>
+            <div class="flag">
+              <b>Tratamento sensível.</b>
+              O procedimento dela não é citado na mensagem. WhatsApp aparece na tela de bloqueio
+              e pode ser lido por outra pessoa.
+            </div>
+            <div class="bubble">Oi, Camila! Aqui é da clínica. Passando só pra saber como você está desde a sua visita. Quer marcar seu retorno? Tenho horário na terça de manhã.<span class="meta">WhatsApp · 148 caracteres</span></div>
+            <div class="acts">
+              <button class="btn" data-act="send">Mandar</button>
+              <button class="btn secondary" data-act="edit">Editar</button>
+              <button class="btn text" data-act="skip">Agora não</button>
+            </div>
+          </article>
+
+        </div>
+
+        </div>
+
+        <aside class="radar-side">
+          <div class="side-panel">
+            <h4>Já saiu sozinho hoje</h4>
+            <div class="rows">
+              <div><span>Confirmação de horário</span><b>18</b></div>
+              <div><span>Hora de voltar</span><b>3</b></div>
+              <div><span>Aniversário</span><b>2</b></div>
+              <div class="bad"><span>Bloqueada pelo guarda-corpo</span><b>1</b></div>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <h4>Esperando amanhã</h4>
+            <p>
+              <b>7 oportunidades</b> ficaram fora do teto de hoje e voltam amanhã, por ordem de valor.
+              Se isso virar rotina, é sinal de que tipos demais ainda passam por aprovação manual.
+            </p>
+          </div>
+
+          <div class="side-panel">
+            <h4>O que o Radar vigia</h4>
+            <div class="rows">
+              <div><span>Hora de voltar</span><b>96</b></div>
+              <div><span>Sumidas</span><b>214</b></div>
+              <div><span>Em queda</span><b>31</b></div>
+              <div><span>Parou de comprar</span><b>12</b></div>
+              <div><span>Primeira visita, 30 dias</span><b>8</b></div>
+              <div><span>Crédito parado</span><b>5</b></div>
+            </div>
+          </div>
+        </aside>
+       </div>
+      </div>
+
+      <div data-view="empty" hidden>
+        <div class="empty">
+          <h3>Nada para decidir hoje.</h3>
+          <p>
+            O piloto automático deu conta. Se aparecer alguma coisa que precise de gente,
+            ela entra aqui até as 9h.
+          </p>
+          <div class="tally">
+            <div><span>Confirmação de horário</span><b>18</b></div>
+            <div><span>Hora de voltar</span><b>6</b></div>
+            <div><span>Retorno pós-procedimento</span><b>4</b></div>
+            <div><span>Aniversário</span><b>2</b></div>
+            <div><span>Vaga de última hora, lista de espera</span><b>3</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div data-view="first" hidden>
+        <div class="empty">
+          <h3>Primeiro dia. O Radar ainda está aprendendo.</h3>
+          <p>
+            Ele já leu os 2.140 clientes que vieram do Belle e achou 96 oportunidades.
+            Nos primeiros dias todas passam por você, sem exceção, para a gente descobrir
+            o que a clínica realmente quer dizer.
+          </p>
+          <p>
+            Nenhuma mensagem sai sozinha até você aprovar um tipo dezenas de vezes
+            sem mudar uma palavra.
+          </p>
+          <div style="display:flex;gap:var(--sp-md);flex-wrap:wrap">
+            <button class="btn">Ver as 5 de hoje</button>
+            <button class="btn secondary">Como o Radar decide</button>
+          </div>
+        </div>
+      </div>
+
+      <div data-view="load" hidden>
+        <div class="skel" aria-busy="true" aria-label="Carregando o Radar">
+          <div class="row"><div class="bar" style="width:34%"></div><div class="bar" style="width:88%"></div><div class="bar" style="width:66%"></div></div>
+          <div class="row"><div class="bar" style="width:28%"></div><div class="bar" style="width:92%"></div><div class="bar" style="width:54%"></div></div>
+          <div class="row"><div class="bar" style="width:40%"></div><div class="bar" style="width:74%"></div><div class="bar" style="width:61%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ AGENDA ══════════ -->
+    <section class="screen" id="agenda">
+
+      <div class="cal-bar">
+        <div class="seg-ctl" role="group" aria-label="Escala">
+          <button data-cal="dia" aria-pressed="false">Dia</button>
+          <button data-cal="semana" aria-pressed="true">Semana</button>
+          <button data-cal="mes" aria-pressed="false">Mês</button>
+        </div>
+        <button class="chip">Todos os profissionais <em>2</em></button>
+        <button class="chip">Hoje</button>
+        <div class="gcal" style="margin-left:auto">
+          <span class="mk done"></span>
+          <span>Google Agenda <b>sincronizada</b> · há 4 min</span>
+        </div>
+      </div>
+
+      <div data-cal-view="semana">
+        <div class="week" id="week"></div>
+        <div class="legend" style="padding:var(--sp-base) 0 0">
+          <span><i style="background:#ffe8ed"></i> Ludmilla</span>
+          <span><i style="background:#e4edfb"></i> Tainá</span>
+          <span><i style="background:var(--surface-strong)"></i> Bloqueio vindo do Google</span>
+          <span><i style="background:var(--canvas);border:1px dashed var(--hairline)"></i> Vaga aberta</span>
+        </div>
+      </div>
+
+      <div data-cal-view="dia" hidden>
+        <div class="sec-head" style="margin-top:var(--sp-lg)">
+          <h2>Quinta, 21 de agosto</h2>
+          <span class="aside">9 atendimentos · 1 vaga aberta · 1 falta</span>
+        </div>
+        <div class="wrap">
+          <table class="t">
+            <thead>
+              <tr><th style="width:92px">Hora</th><th>Cliente</th><th>Serviço</th><th style="width:126px">Profissional</th><th style="width:150px">Situação</th></tr>
+            </thead>
+            <tbody>
+              <tr class="grp"><th colspan="5">Manhã</th></tr>
+              <tr><td>08:00</td><td class="who">Adriana Vaz</td><td class="dim">Limpeza de pele</td><td class="dim">Tainá</td><td><span class="mk done">Atendida</span></td></tr>
+              <tr><td>09:00</td><td class="who">Patrícia Lemes</td><td class="dim">Toxina botulínica</td><td class="dim">Ludmilla</td><td><span class="mk done">Atendida</span></td></tr>
+              <tr><td>10:30</td><td class="who">Fernanda Ribas</td><td class="dim">Skinbooster</td><td class="dim">Ludmilla</td><td><span class="mk done">Atendida</span></td></tr>
+              <tr><td>11:30</td><td class="who">Sônia Del Rey</td><td class="dim">Microagulhamento, 4/6</td><td class="dim">Tainá</td><td><span class="mk miss">Faltou</span></td></tr>
+              <tr class="grp"><th colspan="5">Tarde</th></tr>
+              <tr class="gap"><td>14:00</td><td colspan="3">Vaga aberta pelo cancelamento da Sônia. <b>3 pessoas da lista de espera avisadas às 08:12.</b></td><td><span class="mk hold">Aguardando</span></td></tr>
+              <tr><td>15:00</td><td class="who">Renata Alcântara</td><td class="dim">Radiofrequência, 7/10</td><td class="dim">Tainá</td><td><span class="mk open">Confirmada</span></td></tr>
+              <tr><td>16:00</td><td class="who">Juliana Ferraz</td><td class="dim">Preenchimento labial</td><td class="dim">Ludmilla</td><td><span class="mk open">Confirmada</span></td></tr>
+              <tr><td>17:00</td><td class="who">Larissa Antunes</td><td class="dim">Avaliação</td><td class="dim">Ludmilla</td><td><span class="mk open">Marcada</span></td></tr>
+              <tr class="grp"><th colspan="5">Noite</th></tr>
+              <tr><td>18:00</td><td class="who">Vanessa Coelho</td><td class="dim">Drenagem, 2/10</td><td class="dim">Tainá</td><td><span class="mk open">Marcada</span></td></tr>
+              <tr><td>19:00</td><td class="who">Marina Peixoto</td><td class="dim">Peeling</td><td class="dim">Tainá</td><td><span class="mk open">Marcada</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-sub">
+          <h3>Lista de espera</h3>
+          <span class="aside">Ordenada por quem costuma responder mais rápido</span>
+        </div>
+        <div class="wrap">
+          <table class="t compact">
+            <thead><tr><th>Cliente</th><th>Quer</th><th>Prefere</th><th style="width:100px">Avisada</th><th style="width:150px">Resposta</th></tr></thead>
+            <tbody>
+              <tr><td class="who">Cláudia Bastos</td><td class="dim">Radiofrequência</td><td class="dim">Tainá</td><td class="dim">08:12</td><td><span class="mk hold">Sem resposta</span></td></tr>
+              <tr><td class="who">Elaine Moretti</td><td class="dim">Qualquer corporal</td><td class="dim">Tanto faz</td><td class="dim">08:12</td><td><span class="mk hold">Sem resposta</span></td></tr>
+              <tr><td class="who">Rita Camargo</td><td class="dim">Drenagem</td><td class="dim">Tainá</td><td class="dim">08:12</td><td><span class="mk hold">Sem resposta</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div data-cal-view="mes" hidden>
+        <div class="week" id="month" style="grid-template-columns:repeat(7,minmax(0,1fr))"></div>
+        <p class="lede" style="margin-top:var(--sp-base)">
+          A intensidade da célula mostra a <b>ocupação do dia</b>. Dia claro é dia com buraco,
+          e é onde o Radar vai procurar quem chamar.
+        </p>
+      </div>
+
+      <div class="sec-sub" style="margin-top:var(--sp-xl)">
+        <h3>Sincronização com o Google</h3>
+        <span class="aside">Duas vias, com o Pelevia mandando</span>
+      </div>
+      <div class="wrap">
+        <table class="t compact">
+          <thead><tr><th>Profissional</th><th>Calendário</th><th style="width:190px">Direção</th><th style="width:150px">Última sync</th></tr></thead>
+          <tbody>
+            <tr><td class="who">Ludmilla Rabelo</td><td class="dim">ludmilla@clinica.com.br</td><td class="dim">Atendimento sai · bloqueio entra</td><td><span class="mk done">há 4 min</span></td></tr>
+            <tr><td class="who">Tainá Moraes</td><td class="dim">taina@clinica.com.br</td><td class="dim">Atendimento sai · bloqueio entra</td><td><span class="mk done">há 4 min</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lede" style="margin-top:var(--sp-base)">
+        Atendimento criado aqui aparece no Google. Compromisso criado no Google entra como
+        <b>bloqueio de horário</b>, nunca vira atendimento — ninguém quer que "almoço com a mãe"
+        vire uma cliente na agenda. Em conflito, o Pelevia vence.
+      </p>
+    </section>
+
+    <!-- ══════════ CLIENTES ══════════ -->
+    <section class="screen" id="clientes">
+
+      <div class="tabs" role="tablist">
+        <button data-cli="lista" aria-selected="true">Todos os clientes</button>
+        <button data-cli="ficha" aria-selected="false">Camila Prado</button>
+      </div>
+
+      <!-- ─── grade ─── -->
+      <div data-cli-view="lista">
+        <div class="dg-bar">
+          <span class="dg-search">Buscar por nome, CPF ou telefone</span>
+          <button class="chip on">Em oportunidade <em>96</em></button>
+          <button class="chip">Com plano <em>41</em></button>
+          <button class="chip">Sumidas <em>214</em></button>
+          <button class="chip">Colunas <em>7</em></button>
+          <span class="dg-count">2.140 clientes</span>
+        </div>
+
+        <div class="wrap">
+          <table class="t">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th style="width:158px">Telefone</th>
+                <th class="num" style="width:96px">Visitas</th>
+                <th class="num" style="width:118px">Gasto 12m</th>
+                <th class="num" style="width:104px">Última</th>
+                <th style="width:118px">Plano</th>
+                <th style="width:150px">Sinal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="who">Renata Alcântara</td><td class="dim">(62) 9 9812-4471</td><td class="num">37</td><td class="num">R$ 4.250</td><td class="num dim">há 3d</td><td><span class="badge flat">Mensal</span></td><td><span class="mk miss">Parou de comprar</span></td></tr>
+              <tr><td class="who">Beatriz Nogueira</td><td class="dim">(62) 9 9140-8823</td><td class="num">22</td><td class="num">R$ 4.420</td><td class="num dim">há 134d</td><td class="dim">—</td><td><span class="mk miss">Sumida</span></td></tr>
+              <tr><td class="who">Juliana Ferraz</td><td class="dim">(62) 9 8877-1200</td><td class="num">48</td><td class="num">R$ 9.180</td><td class="num dim">hoje</td><td><span class="badge flat">Trimestral</span></td><td><span class="mk hold">Crédito parado</span></td></tr>
+              <tr><td class="who">Maria Souza</td><td class="dim">(62) 9 9333-5510</td><td class="num">14</td><td class="num">R$ 6.000</td><td class="num dim">há 97d</td><td class="dim">—</td><td><span class="mk hold">Hora de voltar</span></td></tr>
+              <tr><td class="who">Camila Prado</td><td class="dim">(62) 9 8144-2207</td><td class="num">1</td><td class="num">R$ 890</td><td class="num dim">há 28d</td><td class="dim">—</td><td><span class="mk miss">Janela de 30d</span></td></tr>
+              <tr><td class="who">Adriana Vaz</td><td class="dim">(62) 9 9021-7788</td><td class="num">63</td><td class="num">R$ 7.410</td><td class="num dim">hoje</td><td><span class="badge flat">Mensal</span></td><td><span class="mk done">Em dia</span></td></tr>
+              <tr><td class="who">Patrícia Lemes</td><td class="dim">(62) 9 9455-3312</td><td class="num">19</td><td class="num">R$ 11.900</td><td class="num dim">hoje</td><td><span class="badge flat">Anual</span></td><td><span class="mk done">Em dia</span></td></tr>
+              <tr><td class="who">Fernanda Ribas</td><td class="dim">(62) 9 8890-6644</td><td class="num">31</td><td class="num">R$ 5.320</td><td class="num dim">hoje</td><td class="dim">—</td><td><span class="mk done">Em dia</span></td></tr>
+              <tr><td class="who">Sônia Del Rey</td><td class="dim">(62) 9 9701-2255</td><td class="num">27</td><td class="num">R$ 3.880</td><td class="num dim">há 12d</td><td><span class="badge flat">Mensal</span></td><td><span class="mk miss">2 faltas seguidas</span></td></tr>
+              <tr><td class="who">Vanessa Coelho</td><td class="dim">(62) 9 9188-4409</td><td class="num">8</td><td class="num">R$ 2.140</td><td class="num dim">hoje</td><td class="dim">—</td><td><span class="mk done">Em dia</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="lede" style="margin-top:var(--sp-base)">
+          A coluna <b>Sinal</b> é o motor falando dentro da lista. Ordenar por ela é a mesma
+          conta que monta o Radar, só que sem teto de cinco.
+        </p>
+      </div>
+
+      <!-- ─── ficha ─── -->
+      <div data-cli-view="ficha" hidden>
+        <div class="client-head">
+          <h2>Camila Prado</h2>
+          <span class="badge danger">Janela de 30 dias</span>
+          <div class="facts">
+            <div><b>1</b>visita</div>
+            <div><b>R$ 890</b>gasto total</div>
+            <div><b>28</b>dias sem voltar</div>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button data-fic="dados" aria-selected="true">Dados</button>
+          <button data-fic="stats" aria-selected="false">Estatísticas</button>
+          <button data-fic="pront" aria-selected="false">Prontuário</button>
+          <button data-fic="docs" aria-selected="false">Documentos</button>
+        </div>
+
+        <div data-fic-view="dados">
+          <div class="cols">
+            <div>
+              <div class="sec-sub" style="margin-top:0"><h3>Histórico</h3></div>
+              <div class="wrap">
+                <table class="t compact">
+                  <thead><tr><th style="width:120px">Data</th><th>Serviço</th><th style="width:110px">Profissional</th><th class="num" style="width:130px">Valor</th></tr></thead>
+                  <tbody>
+                    <tr><td>24/07/2026</td><td class="who">Protocolo corporal, sessão 1</td><td class="dim">Tainá</td><td class="num">R$ 890,00</td></tr>
+                    <tr><td>24/07/2026</td><td class="who">Avaliação inicial</td><td class="dim">Ludmilla</td><td class="num dim">cortesia</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <div class="sec-sub" style="margin-top:0"><h3>Contato</h3></div>
+              <div class="wrap">
+                <table class="t compact">
+                  <tbody>
+                    <tr><td class="dim">Telefone</td><td class="who">(62) 9 8144-2207</td></tr>
+                    <tr><td class="dim">Consentimento</td><td><span class="mk done">24/07</span></td></tr>
+                    <tr><td class="dim">Última mensagem</td><td>26/07, boas-vindas</td></tr>
+                    <tr><td class="dim">Privacidade</td><td class="neg">Tratamento sensível</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="sec-sub"><h3>Plano</h3></div>
+              <div class="credit">
+                <div class="cap">Sem plano ativo</div>
+                <div class="big">R$ 0,00</div>
+                <p>Quem entra em plano visita 2,9 vezes mais e gasta 35% a mais por visita.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div data-fic-view="stats" hidden>
+          <div class="tiles" style="margin-bottom:var(--sp-xl)">
+            <div class="tile"><div class="cap">Ticket médio</div><div class="val">R$ 890</div><div class="delta">média da clínica: R$ 1.180</div></div>
+            <div class="tile"><div class="cap">Intervalo entre visitas</div><div class="val">—</div><div class="delta">só uma visita registrada</div></div>
+            <div class="tile"><div class="cap">Chance de voltar</div><div class="val">20%</div><div class="delta down">cai para 4% em 2 dias</div></div>
+            <div class="tile"><div class="cap">Taxa de falta</div><div class="val">0%</div><div class="delta">0 de 1 agendamento</div></div>
+          </div>
+
+          <div class="chart" style="max-width:640px">
+            <div class="chart-head">
+              <h4>Gasto por mês</h4>
+              <span class="total">R$ 890</span>
+            </div>
+            <div class="chart-body">
+              <div class="bars">
+                <div class="col"><div class="seg" style="height:0;background:var(--c1)"></div></div>
+                <div class="col"><div class="seg" style="height:0;background:var(--c1)"></div></div>
+                <div class="col"><div class="seg" style="height:0;background:var(--c1)"></div></div>
+                <div class="col" title="Julho · R$ 890"><div class="seg" style="height:118px;background:var(--c1)"></div></div>
+                <div class="col"><div class="seg" style="height:0;background:var(--c1)"></div></div>
+              </div>
+              <div class="x-axis"><span>abr</span><span>mai</span><span>jun</span><span>jul</span><span>ago</span></div>
+            </div>
+          </div>
+
+          <p class="lede" style="margin-top:var(--sp-base)">
+            Uma barra só. É exatamente o problema: cliente que veio uma vez e não voltou é o
+            <b>maior risco da base</b>, e é o mais barato de resolver enquanto a janela está aberta.
+          </p>
+        </div>
+
+        <div data-fic-view="pront" hidden>
+          <div class="note-entry">
+            <div class="when">24/07/2026 · Tainá Moraes · CRBM 4471</div>
+            <p>
+              Primeira sessão do protocolo. Sem intercorrência. Cliente relatou desconforto leve
+              nos primeiros dez minutos, cedeu sozinho. Orientada sobre hidratação e retorno em
+              21 dias. Assinou o termo de consentimento antes do procedimento.
+            </p>
+          </div>
+          <div class="note-entry">
+            <div class="when">24/07/2026 · Ludmilla Rabelo · CRO 18220</div>
+            <p>
+              Avaliação inicial. Objetivo declarado pela cliente e plano de tratamento apresentado
+              em quatro etapas. Sem contraindicação identificada no questionário.
+            </p>
+          </div>
+          <p class="lede" style="margin-top:var(--sp-base)">
+            Registro nunca é apagado. Correção cria uma entrada nova apontando para a anterior.
+          </p>
+        </div>
+
+        <div data-fic-view="docs" hidden>
+          <div class="wrap" style="max-width:640px">
+            <table class="t compact">
+              <tbody>
+                <tr><td class="who">Termo de consentimento</td><td class="dim">24/07/2026</td><td><span class="mk done">Assinado</span></td></tr>
+                <tr><td class="who">Ficha de anamnese</td><td class="dim">24/07/2026</td><td><span class="mk done">Assinada</span></td></tr>
+                <tr><td class="who">Contrato do protocolo</td><td class="dim">—</td><td><span class="mk open">Não enviado</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ PACOTES ══════════ -->
+    <section class="screen" id="pacotes">
+      <div class="sec-head">
+        <h2>Pacotes</h2>
+        <span class="aside">Serviço e produto juntos, com preço promocional</span>
+      </div>
+
+      <p class="lede">
+        Pacote junta <b>sessões de serviço e produtos</b> num preço só, abaixo da soma das partes.
+        O desconto aparece para a cliente como valor, não como percentual solto.
+      </p>
+
+      <div class="cols">
+        <div>
+          <div class="card card-pad" style="max-width:620px">
+            <div style="display:flex;align-items:baseline;gap:var(--sp-md);margin-bottom:var(--sp-base)">
+              <b style="font-size:var(--t-display-sm);font-weight:600;letter-spacing:-.18px">Protocolo Pele 90 dias</b>
+              <span class="badge rausch" style="margin-left:auto">Mais vendido</span>
+            </div>
+            <div class="wrap" style="border:0">
+              <table class="t compact">
+                <tbody>
+                  <tr><td class="dim" style="width:44px">3×</td><td class="who">Microagulhamento</td><td class="num">R$ 1.290,00</td></tr>
+                  <tr><td class="dim">1×</td><td class="who">Home care pós-procedimento</td><td class="num">R$ 290,00</td></tr>
+                  <tr><td class="dim">1×</td><td class="who">Avaliação de retorno</td><td class="num dim">cortesia</td></tr>
+                  <tr><td colspan="2" class="dim">Soma das partes</td><td class="num dim">R$ 1.580,00</td></tr>
+                  <tr class="total"><td colspan="2">Preço do pacote</td><td class="num">R$ 1.290,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="display:flex;align-items:center;gap:var(--sp-md);margin-top:var(--sp-base)">
+              <span class="badge flat">Economia de R$ 290</span>
+              <span class="badge soft">18% abaixo</span>
+              <span class="dg-count">Validade: 90 dias</span>
+            </div>
+            <div style="display:flex;gap:var(--sp-md);margin-top:var(--sp-lg)">
+              <button class="btn">Vender</button>
+              <button class="btn secondary">Editar</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-sub" style="margin-top:0"><h3>Todos os pacotes</h3></div>
+          <div class="wrap">
+            <table class="t compact">
+              <thead><tr><th>Pacote</th><th class="num" style="width:96px">Preço</th><th class="num" style="width:78px">Vendas</th></tr></thead>
+              <tbody>
+                <tr><td class="who">Protocolo Pele 90 dias</td><td class="num">R$ 1.290</td><td class="num">31</td></tr>
+                <tr><td class="who">Corporal Intensivo</td><td class="num">R$ 2.480</td><td class="num">18</td></tr>
+                <tr><td class="who">Harmonização Completa</td><td class="num">R$ 4.900</td><td class="num">12</td></tr>
+                <tr><td class="who">Manutenção Trimestral</td><td class="num">R$ 890</td><td class="num">27</td></tr>
+                <tr><td class="who">Kit Home Care</td><td class="num">R$ 430</td><td class="num">44</td></tr>
+                <tr><td class="who">Primeira Visita</td><td class="num">R$ 590</td><td class="num">63</td></tr>
+                <tr><td class="dim">Verão 2027</td><td class="num dim">—</td><td><span class="badge soft">Rascunho</span></td></tr>
+                <tr><td class="dim">Dia das Mães</td><td class="num dim">—</td><td><span class="badge soft">Rascunho</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ CAIXA ══════════ -->
+    <section class="screen" id="caixa">
+
+      <div class="cal-bar">
+        <div class="seg-ctl" role="group" aria-label="Agrupamento">
+          <button data-cx="dia" aria-pressed="true">Dia</button>
+          <button data-cx="mes" aria-pressed="false">Mês</button>
+        </div>
+        <button class="chip">21 de agosto</button>
+        <button class="chip">+ Adicionar widget</button>
+      </div>
+
+      <div class="tiles" style="margin-bottom:var(--sp-xl)">
+        <div class="tile"><div class="cap">Entrou hoje</div><div class="val">R$ 10.542</div><div class="delta up">+18% vs média de quinta</div></div>
+        <div class="tile"><div class="cap">Ticket médio</div><div class="val">R$ 1.171</div><div class="delta">9 atendimentos</div></div>
+        <div class="tile"><div class="cap">A receber</div><div class="val">R$ 3.140</div><div class="delta">1 venda em aberto</div></div>
+        <div class="tile"><div class="cap">Recorrência</div><div class="val">R$ 18.940</div><div class="delta">41 planos ativos</div></div>
+      </div>
+
+      <div class="cols" style="gap:var(--sp-base)">
+        <div class="chart">
+          <div class="chart-head">
+            <h4>Receita por hora</h4>
+            <span class="sub">quinta, 21 de agosto</span>
+            <span class="total">R$ 10.542</span>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--c1)"></i> Serviço</span>
+            <span><i style="background:var(--c2)"></i> Produto</span>
+            <span><i style="background:var(--c3)"></i> Plano</span>
+          </div>
+          <div class="chart-body">
+            <div class="bars">
+              <div class="col" title="08h · R$ 340"><div class="seg" style="height:8px;background:var(--c2)"></div><div class="seg" style="height:22px;background:var(--c1)"></div></div>
+              <div class="col" title="09h · R$ 1.850"><div class="seg" style="height:14px;background:var(--c3)"></div><div class="seg" style="height:96px;background:var(--c1)"></div></div>
+              <div class="col" title="10h · R$ 1.290"><div class="seg" style="height:74px;background:var(--c1)"></div></div>
+              <div class="col" title="11h · R$ 420"><div class="seg" style="height:12px;background:var(--c2)"></div><div class="seg" style="height:18px;background:var(--c1)"></div></div>
+              <div class="col" title="12h · sem movimento"><div class="seg" style="height:0"></div></div>
+              <div class="col" title="14h · R$ 0"><div class="seg" style="height:0"></div></div>
+              <div class="col" title="15h · R$ 980"><div class="seg" style="height:56px;background:var(--c1)"></div></div>
+              <div class="col" title="16h · R$ 3.140"><div class="seg" style="height:20px;background:var(--c2)"></div><div class="seg" style="height:130px;background:var(--c1)"></div></div>
+              <div class="col" title="17h · R$ 1.180"><div class="seg" style="height:30px;background:var(--c3)"></div><div class="seg" style="height:38px;background:var(--c1)"></div></div>
+              <div class="col" title="18h · R$ 890"><div class="seg" style="height:50px;background:var(--c1)"></div></div>
+              <div class="col" title="19h · R$ 452"><div class="seg" style="height:26px;background:var(--c1)"></div></div>
+            </div>
+            <div class="x-axis">
+              <span>08</span><span>09</span><span>10</span><span>11</span><span>12</span>
+              <span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart">
+          <div class="chart-head">
+            <h4>Por meio de pagamento</h4>
+            <span class="sub">hoje</span>
+          </div>
+          <div class="chart-body">
+            <div class="hbars">
+              <div class="hbar"><span class="lb">Cartão de crédito</span><span class="track"><span class="fill" style="width:100%;background:var(--c1)"></span></span><span class="vl">R$ 6.150</span></div>
+              <div class="hbar"><span class="lb">Pix</span><span class="track"><span class="fill" style="width:70%;background:var(--c2)"></span></span><span class="vl">R$ 4.280</span></div>
+              <div class="hbar"><span class="lb">Dinheiro</span><span class="track"><span class="fill" style="width:6%;background:var(--c3)"></span></span><span class="vl">R$ 340</span></div>
+              <div class="hbar"><span class="lb">Taxa de cartão</span><span class="track"><span class="fill" style="width:4%;background:var(--c4)"></span></span><span class="vl">− R$ 228</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols" style="gap:var(--sp-base);margin-top:var(--sp-base)">
+        <div class="chart">
+          <div class="chart-head"><h4>Por profissional</h4><span class="sub">hoje</span></div>
+          <div class="chart-body">
+            <div class="hbars">
+              <div class="hbar"><span class="lb">Ludmilla Rabelo</span><span class="track"><span class="fill" style="width:100%;background:var(--c1)"></span></span><span class="vl">R$ 7.180</span></div>
+              <div class="hbar"><span class="lb">Tainá Moraes</span><span class="track"><span class="fill" style="width:41%;background:var(--c2)"></span></span><span class="vl">R$ 2.940</span></div>
+              <div class="hbar"><span class="lb">Recepção</span><span class="track"><span class="fill" style="width:6%;background:var(--c3)"></span></span><span class="vl">R$ 422</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart">
+          <div class="chart-head"><h4>Por serviço</h4><span class="sub">hoje</span></div>
+          <div class="chart-body">
+            <div class="hbars">
+              <div class="hbar"><span class="lb">Preenchimento</span><span class="track"><span class="fill" style="width:100%;background:var(--c1)"></span></span><span class="vl">R$ 1.850</span></div>
+              <div class="hbar"><span class="lb">Skinbooster</span><span class="track"><span class="fill" style="width:70%;background:var(--c2)"></span></span><span class="vl">R$ 1.290</span></div>
+              <div class="hbar"><span class="lb">Toxina</span><span class="track"><span class="fill" style="width:64%;background:var(--c3)"></span></span><span class="vl">R$ 1.180</span></div>
+              <div class="hbar"><span class="lb">Radiofrequência</span><span class="track"><span class="fill" style="width:53%;background:var(--c4)"></span></span><span class="vl">R$ 980</span></div>
+              <div class="hbar"><span class="lb">Limpeza de pele</span><span class="track"><span class="fill" style="width:18%;background:var(--c5)"></span></span><span class="vl">R$ 340</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-sub" style="margin-top:var(--sp-xl)">
+        <h3>Venda em aberto — Juliana Ferraz</h3>
+        <span class="aside">Atendimento das 16:00</span>
+      </div>
+      <div class="wrap">
+        <table class="t roomy">
+          <thead>
+            <tr><th>Item</th><th style="width:126px">Profissional</th><th class="num" style="width:70px">Qtd</th><th class="num" style="width:132px">Unitário</th><th class="num" style="width:142px">Total</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="who">Preenchimento labial</td><td class="dim">Ludmilla</td><td class="num">1</td><td class="num">R$ 1.850,00</td><td class="num">R$ 1.850,00</td></tr>
+            <tr><td class="who">Protocolo Pele 90 dias</td><td class="dim">Ludmilla</td><td class="num">1</td><td class="num">R$ 1.290,00</td><td class="num">R$ 1.290,00</td></tr>
+            <tr><td class="who">Home care pós-procedimento</td><td class="dim">—</td><td class="num">2</td><td class="num">R$ 145,00</td><td class="num">R$ 290,00</td></tr>
+            <tr class="gap"><td colspan="4">Crédito do plano aplicado sozinho. Saldo antes: R$ 1.400,00</td><td class="num">− R$ 1.400,00</td></tr>
+            <tr class="total"><td colspan="4">A receber</td><td class="num">R$ 3.030,00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══════════ PLANOS ══════════ -->
+    <section class="screen" id="planos">
+      <div class="sec-head">
+        <h2>Planos</h2>
+        <span class="aside">Recorrência mensal no cartão, via Asaas</span>
+      </div>
+
+      <div class="tiles" style="margin-bottom:var(--sp-xl)">
+        <div class="tile"><div class="cap">Receita recorrente</div><div class="val">R$ 18.940</div><div class="delta up">+R$ 1.380 no mês</div></div>
+        <div class="tile"><div class="cap">Assinantes ativos</div><div class="val">41</div><div class="delta">3 entraram em agosto</div></div>
+        <div class="tile"><div class="cap">Crédito não usado</div><div class="val">R$ 9.640</div><div class="delta down">R$ 2.100 vence em 30 dias</div></div>
+        <div class="tile"><div class="cap">Cobrança falhando</div><div class="val">3</div><div class="delta down">R$ 1.470 em risco</div></div>
+      </div>
+
+      <div class="cols" style="gap:var(--sp-base);margin-bottom:var(--sp-xl)">
+        <div class="chart">
+          <div class="chart-head">
+            <h4>Receita recorrente por mês</h4>
+            <span class="total">R$ 18.940</span>
+          </div>
+          <div class="chart-body">
+            <div class="bars">
+              <div class="col" title="mar · R$ 11.200"><div class="seg" style="height:72px;background:var(--c1)"></div></div>
+              <div class="col" title="abr · R$ 12.900"><div class="seg" style="height:83px;background:var(--c1)"></div></div>
+              <div class="col" title="mai · R$ 14.100"><div class="seg" style="height:91px;background:var(--c1)"></div></div>
+              <div class="col" title="jun · R$ 16.300"><div class="seg" style="height:105px;background:var(--c1)"></div></div>
+              <div class="col" title="jul · R$ 17.560"><div class="seg" style="height:113px;background:var(--c1)"></div></div>
+              <div class="col" title="ago · R$ 18.940"><div class="seg" style="height:122px;background:var(--c1)"></div></div>
+            </div>
+            <div class="x-axis"><span>mar</span><span>abr</span><span>mai</span><span>jun</span><span>jul</span><span>ago</span></div>
+          </div>
+        </div>
+
+        <div class="chart">
+          <div class="chart-head"><h4>Assinantes por plano</h4></div>
+          <div class="chart-body">
+            <div class="hbars">
+              <div class="hbar"><span class="lb">Essencial · R$ 290</span><span class="track"><span class="fill" style="width:100%;background:var(--c1)"></span></span><span class="vl">22</span></div>
+              <div class="hbar"><span class="lb">Completo · R$ 590</span><span class="track"><span class="fill" style="width:59%;background:var(--c2)"></span></span><span class="vl">13</span></div>
+              <div class="hbar"><span class="lb">Premium · R$ 1.200</span><span class="track"><span class="fill" style="width:27%;background:var(--c3)"></span></span><span class="vl">6</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-sub"><h3>Planos configurados</h3></div>
+      <div class="wrap">
+        <table class="t">
+          <thead>
+            <tr><th>Plano</th><th class="num" style="width:112px">Mensal</th><th class="num" style="width:112px">Crédito</th><th style="width:120px">Validade</th><th class="num" style="width:104px">Ativos</th><th class="num" style="width:130px">Receita</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="who">Essencial</td><td class="num">R$ 290</td><td class="num">R$ 320</td><td class="dim">12 meses</td><td class="num">22</td><td class="num">R$ 6.380</td></tr>
+            <tr><td class="who">Completo</td><td class="num">R$ 590</td><td class="num">R$ 680</td><td class="dim">12 meses</td><td class="num">13</td><td class="num">R$ 7.670</td></tr>
+            <tr><td class="who">Premium</td><td class="num">R$ 1.200</td><td class="num">R$ 1.450</td><td class="dim">24 meses</td><td class="num">6</td><td class="num">R$ 7.200</td></tr>
+            <tr class="total"><td colspan="4">Total ativo</td><td class="num">41</td><td class="num">R$ 21.250</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lede" style="margin-top:var(--sp-base)">
+        O crédito é maior que a mensalidade de propósito: é o que faz o plano valer a pena para a
+        cliente. <b>Crédito acumulado que não é usado vira dívida silenciosa</b> — por isso ele
+        aparece nos números acima e o Radar vigia quem está deixando vencer.
+      </p>
+
+      <div class="sec-sub" style="margin-top:var(--sp-xl)">
+        <h3>Cobranças com problema</h3>
+        <span class="aside">Nunca ganham piloto automático</span>
+      </div>
+      <div class="wrap">
+        <table class="t compact">
+          <thead><tr><th>Cliente</th><th style="width:120px">Plano</th><th class="num" style="width:104px">Valor</th><th style="width:130px">Tentativas</th><th style="width:150px">Situação</th></tr></thead>
+          <tbody>
+            <tr><td class="who">Elaine Moretti</td><td class="dim">Completo</td><td class="num">R$ 590</td><td class="dim">3 de 4</td><td><span class="mk miss">Cartão recusado</span></td></tr>
+            <tr><td class="who">Rita Camargo</td><td class="dim">Essencial</td><td class="num">R$ 290</td><td class="dim">2 de 4</td><td><span class="mk miss">Sem limite</span></td></tr>
+            <tr><td class="who">Larissa Antunes</td><td class="dim">Premium</td><td class="num">R$ 1.200</td><td class="dim">1 de 4</td><td><span class="mk hold">Reprocessando</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══════════ ESTOQUE ══════════ -->
+    <section class="screen" id="estoque">
+      <div class="cal-bar">
+        <button class="chip on">Precisa de atenção <em>4</em></button>
+        <button class="chip">Todos <em>182</em></button>
+        <button class="chip">Colunas <em>6</em></button>
+        <span class="dg-count" style="margin-left:auto"></span>
+        <button class="btn secondary sm">Importar</button>
+        <button class="btn secondary sm">Exportar</button>
+      </div>
+
+      <div class="alerts">
+        <div class="alert out">
+          <h4>Acabou</h4>
+          <ul>
+            <li><span>Ácido hialurônico 2ml</span><b class="neg">0 un</b></li>
+            <li><span>Agulha 30G 13mm</span><b class="neg">0 un</b></li>
+          </ul>
+        </div>
+        <div class="alert low">
+          <h4>Acabando</h4>
+          <ul>
+            <li><span>Anestésico tópico</span><b>1 un</b></li>
+            <li><span>Toxina botulínica 100U</span><b>2 un</b></li>
+          </ul>
+        </div>
+        <div class="alert exp">
+          <h4>Vence em 60 dias</h4>
+          <ul>
+            <li><span>Anestésico tópico · AN-0447</span><b>09/2026</b></li>
+            <li><span>Skinbooster · SB-1180</span><b>10/2026</b></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <table class="t">
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th style="width:104px">Lote</th>
+              <th style="width:100px">Validade</th>
+              <th class="num" style="width:88px">Saldo</th>
+              <th class="num" style="width:88px">Mínimo</th>
+              <th class="num" style="width:118px">Custo un.</th>
+              <th style="width:140px">Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="grp"><th colspan="7">Precisa de atenção</th></tr>
+            <tr><td class="who">Ácido hialurônico 2ml</td><td class="dim">HA-2310</td><td class="dim">05/2027</td><td class="num neg">0</td><td class="num dim">3</td><td class="num">R$ 680,00</td><td><span class="mk miss">Acabou</span></td></tr>
+            <tr><td class="who">Agulha 30G 13mm</td><td class="dim">AG-9902</td><td class="dim">—</td><td class="num neg">0</td><td class="num dim">50</td><td class="num">R$ 1,20</td><td><span class="mk miss">Acabou</span></td></tr>
+            <tr><td class="who">Anestésico tópico</td><td class="dim">AN-0447</td><td class="neg">09/2026</td><td class="num neg">1</td><td class="num dim">4</td><td class="num">R$ 95,00</td><td><span class="mk hold">Acabando</span></td></tr>
+            <tr><td class="who">Toxina botulínica 100U</td><td class="dim">TX-4471</td><td class="dim">02/2027</td><td class="num neg">2</td><td class="num dim">5</td><td class="num">R$ 1.180,00</td><td><span class="mk hold">Acabando</span></td></tr>
+
+            <tr class="grp"><th colspan="7">Em dia</th></tr>
+            <tr><td class="who">Ácido hialurônico 1ml</td><td class="dim">HA-2291</td><td class="dim">03/2027</td><td class="num">4</td><td class="num dim">3</td><td class="num">R$ 420,00</td><td><span class="mk done">Em dia</span></td></tr>
+            <tr><td class="who">Skinbooster 2ml</td><td class="dim">SB-1180</td><td class="dim">10/2026</td><td class="num">7</td><td class="num dim">3</td><td class="num">R$ 540,00</td><td><span class="mk done">Em dia</span></td></tr>
+            <tr><td class="who">Home care pós-procedimento</td><td class="dim">HC-0033</td><td class="dim">08/2027</td><td class="num">28</td><td class="num dim">10</td><td class="num">R$ 62,00</td><td><span class="mk done">Em dia</span></td></tr>
+            <tr><td class="who">Bioestimulador</td><td class="dim">BS-7712</td><td class="dim">01/2028</td><td class="num">6</td><td class="num dim">2</td><td class="num">R$ 890,00</td><td><span class="mk done">Em dia</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="lede" style="margin-top:var(--sp-base)">
+        O saldo desce sozinho quando a profissional marca o atendimento como feito, e sempre do
+        <b>lote que vence primeiro</b>. Toxina e preenchedor são caros e vencem: o alerta de validade
+        não é enfeite, é dinheiro parado com prazo.
+      </p>
+    </section>
+
+    <!-- ══════════ PILOTO ══════════ -->
+    <section class="screen" id="piloto">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>Piloto automático</h2>
+          <span class="aside">Autonomia por tipo de mensagem, nunca geral</span>
+        </div>
+
+        <p class="lede">
+          Um tipo só passa a sair sozinho depois de dezenas de aprovações sem uma palavra mudada,
+          e mesmo assim quem libera é você. Tipo que envolve <b>dinheiro, resultado de procedimento
+          ou reclamação</b> fica travado para sempre.
+        </p>
+
+        <div class="offer">
+          <h3>Confirmação de horário quer sair sozinha</h3>
+          <p>
+            Você aprovou <b>214 das últimas 216</b> sem mudar nada. Se liberar, ela passa a sair
+            direto e some do Radar. Dá para voltar atrás a qualquer momento.
+          </p>
+          <div class="acts">
+            <button class="btn">Liberar</button>
+            <button class="btn secondary">Continuar aprovando</button>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <table class="t">
+            <thead>
+              <tr>
+                <th>Tipo de mensagem</th>
+                <th style="width:136px">Estado</th>
+                <th class="num" style="width:118px">Sem edição</th>
+                <th class="num" style="width:100px">Editadas</th>
+                <th class="num" style="width:110px">Recusadas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="grp"><th colspan="5">Já sai sozinha</th></tr>
+              <tr><td class="who">Lembrete 2h antes</td><td><span class="badge ink">Automático</span></td><td class="num">508</td><td class="num">2</td><td class="num">0</td></tr>
+              <tr><td class="who">Retorno pós-procedimento, dia 3</td><td><span class="badge ink">Automático</span></td><td class="num">271</td><td class="num">4</td><td class="num">1</td></tr>
+              <tr><td class="who">Aniversário</td><td><span class="badge ink">Automático</span></td><td class="num">193</td><td class="num">1</td><td class="num">0</td></tr>
+
+              <tr class="grp"><th colspan="5">Passa por você</th></tr>
+              <tr><td class="who">Confirmação de horário</td><td><span class="badge rausch">Oferecido</span></td><td class="num">214</td><td class="num">1</td><td class="num">1</td></tr>
+              <tr><td class="who">Hora de voltar</td><td><span class="badge flat">Aprovação</span></td><td class="num">88</td><td class="num">31</td><td class="num">6</td></tr>
+              <tr><td class="who">Vaga de última hora</td><td><span class="badge flat">Aprovação</span></td><td class="num">42</td><td class="num">9</td><td class="num">2</td></tr>
+              <tr><td class="who">Resgate de cliente sumida</td><td><span class="badge flat">Aprovação</span></td><td class="num">17</td><td class="num">40</td><td class="num">11</td></tr>
+
+              <tr class="grp"><th colspan="5">Travada para sempre</th></tr>
+              <tr><td class="who">Crédito de plano parado</td><td><span class="badge soft">Travado</span></td><td class="num dim">—</td><td class="num dim">—</td><td class="num dim">—</td></tr>
+              <tr><td class="who">Plano vencendo</td><td><span class="badge soft">Travado</span></td><td class="num dim">—</td><td class="num dim">—</td><td class="num dim">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-sub">
+          <h3>Guarda-corpo</h3>
+          <span class="aside">Toda mensagem passa, inclusive as automáticas</span>
+        </div>
+        <div class="wrap">
+          <table class="t compact">
+            <thead>
+              <tr><th>Regra</th><th>O que faz</th><th style="width:180px">Hoje</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="who">Sem promessa de resultado</td><td class="dim">Resolução CFM 2.336/2023</td><td><span class="mk miss">1 bloqueada</span></td></tr>
+              <tr><td class="who">Tratamento sensível não é citado</td><td class="dim">A mensagem aparece na tela de bloqueio</td><td><span class="mk done">4 trocadas</span></td></tr>
+              <tr><td class="who">Janela de 9h às 21h</td><td class="dim">Fora disso, espera</td><td><span class="mk done">Nenhuma fora</span></td></tr>
+              <tr><td class="who">Uma por pessoa por dia</td><td class="dim">Trava dura</td><td><span class="mk done">2 adiadas</span></td></tr>
+              <tr><td class="who">Descadastro respeitado na hora</td><td class="dim">Para sempre, sem exceção</td><td><span class="mk done">31 na lista</span></td></tr>
+              <tr><td class="who">Assunto delicado vai para revisão</td><td class="dim">Dinheiro, resultado, reclamação</td><td><span class="mk hold">2 no Radar</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ FECHAMENTO ══════════ -->
+    <section class="screen" id="fechamento">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>Julho de 2026</h2>
+          <span class="aside">Fechado em 01/08</span>
+        </div>
+
+        <div class="cols">
+          <div>
+            <div class="narr">
+              <p>
+                Julho fechou em <b>R$ 96.400</b>, contra R$ 109.700 em junho. Caiu R$ 13.300, ou 12%.
+              </p>
+              <p>
+                A queda não veio de vender menos para quem entrou. Veio de <b>oito clientes de plano
+                que não renovaram</b> entre 3 e 19 de julho, somando R$ 11.240 dos R$ 13.300. O resto
+                é variação normal de mês com feriado.
+              </p>
+              <p>
+                Dos oito, cinco não receberam nenhum contato nos 30 dias anteriores ao vencimento,
+                porque o tipo de mensagem "plano vencendo" está travado em aprovação manual e a fila
+                não foi aberta em 6 dias daquele período.
+              </p>
+              <p>
+                Se as cinco tivessem renovado no mesmo valor médio, julho teria fechado em
+                R$ 103.500 <span class="est">estimativa</span>. Elas estão na fila do Radar desde
+                então; duas já voltaram em agosto.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-sub" style="margin-top:0"><h3>A conta</h3></div>
+            <div class="wrap">
+              <table class="t compact">
+                <tbody>
+                  <tr><td>Junho</td><td class="num">R$ 109.700</td></tr>
+                  <tr><td>Julho</td><td class="num">R$ 96.400</td></tr>
+                  <tr><td class="dim">Diferença</td><td class="num neg">− R$ 13.300</td></tr>
+                  <tr><td class="dim">Planos não renovados</td><td class="num neg">− R$ 11.240</td></tr>
+                  <tr><td class="dim">Variação normal</td><td class="num dim">− R$ 2.060</td></tr>
+                  <tr class="total"><td>Recuperável</td><td class="num">R$ 7.100</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="sec-sub"><h3>Ranking de vendas</h3></div>
+            <div class="wrap">
+              <table class="t compact">
+                <thead><tr><th>Profissional</th><th class="num">Julho</th><th class="num">Ticket</th></tr></thead>
+                <tbody>
+                  <tr><td class="who">Ludmilla Rabelo</td><td class="num">R$ 61.900</td><td class="num">R$ 1.720</td></tr>
+                  <tr><td class="who">Tainá Moraes</td><td class="num">R$ 28.100</td><td class="num">R$ 480</td></tr>
+                  <tr><td class="who">Recepção</td><td class="num">R$ 6.400</td><td class="num">R$ 145</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ APP ══════════ -->
+    <section class="screen" id="app">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>App do profissional</h2>
+          <span class="aside">A agenda no bolso, nada além disso</span>
+        </div>
+
+        <div class="phone-stage">
+          <div class="phone">
+            <div class="phone-bar">
+              <b>Hoje</b>
+              <span>Tainá · 5 atendimentos</span>
+            </div>
+            <div class="slot"><span class="hh">08:00</span><span><span class="who">Adriana Vaz</span><br><span class="svc">Limpeza de pele</span></span><span class="mk done"></span></div>
+            <div class="slot now">
+              <span class="hh">11:30</span>
+              <span><span class="who">Sônia Del Rey</span><br><span class="svc">Microagulhamento, sessão 4 de 6</span></span>
+            </div>
+            <div class="slot-open">
+              <div class="shots">
+                <div class="shot">Antes</div>
+                <div class="shot">Depois</div>
+              </div>
+              <div class="acts">
+                <button class="btn block">Marcar como feito</button>
+              </div>
+              <div class="acts">
+                <button class="btn secondary block">Faltou</button>
+              </div>
+            </div>
+            <div class="slot"><span class="hh">15:00</span><span><span class="who">Renata Alcântara</span><br><span class="svc">Radiofrequência, 7 de 10</span></span><span class="mk open"></span></div>
+            <div class="slot"><span class="hh">18:00</span><span><span class="who">Vanessa Coelho</span><br><span class="svc">Drenagem, 2 de 10</span></span><span class="mk open"></span></div>
+            <div class="slot"><span class="hh">19:00</span><span><span class="who">Marina Peixoto</span><br><span class="svc">Peeling</span></span><span class="mk open"></span></div>
+          </div>
+
+          <div class="side-note">
+            <h3>Por que tão pouco</h3>
+            <p>
+              A profissional não vende, não cobra e não olha relatório. Ela precisa saber quem é a
+              próxima, o que vai fazer, e registrar que fez. Tudo além disso é peso no bolso.
+            </p>
+            <h3>O que alimenta o motor</h3>
+            <p>
+              Marcar como feito é o gesto mais importante do produto inteiro. É dele que sai a data
+              que o Radar usa para calcular quando essa cliente precisa voltar.
+            </p>
+            <h3>Foto antes e depois</h3>
+            <p>
+              Fica no prontuário e nunca vira material de divulgação sozinha. A Resolução CFM
+              2.336/2023 só permite uso educativo, anonimizado e sem edição.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  var meta = {
+    radar:['Radar','quinta, 21 de agosto · 5 para decidir','Novo agendamento'],
+    agenda:['Agenda','quinta, 21 de agosto · 9 atendimentos','Novo agendamento'],
+    clientes:['Clientes','2.140 na base · 96 em oportunidade','Novo cliente'],
+    pacotes:['Pacotes','6 ativos · 2 rascunhos','Montar pacote'],
+    caixa:['Caixa','quinta, 21 de agosto · R$ 10.542,45','Fechar venda'],
+    planos:['Planos','41 assinantes · R$ 18.940 por mês','Novo plano'],
+    fechamento:['Fechamento','Julho de 2026 · fechado em 01/08','Exportar'],
+    estoque:['Estoque','182 itens · 4 precisam de atenção','Entrada de nota'],
+    piloto:['Piloto automático','3 tipos automáticos · 2 travados','Ver histórico'],
+    app:['App do profissional','Tainá Moraes · 5 atendimentos hoje','Abrir no celular']
+  };
+
+  var nav = Array.prototype.slice.call(document.querySelectorAll('.shell-nav button'));
+  var title = document.getElementById('ctx-title');
+  var sub = document.getElementById('ctx-sub');
+  var primary = document.getElementById('primary');
+
+  nav.forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.dataset.go;
+      nav.forEach(function(o){ o.setAttribute('aria-current', String(o === b)); });
+      Array.prototype.forEach.call(document.querySelectorAll('.screen'), function(s){
+        s.classList.toggle('on', s.id === id);
+      });
+      title.textContent = meta[id][0];
+      sub.textContent = meta[id][1];
+      primary.textContent = meta[id][2];
+      window.scrollTo(0, 0);
+    });
+  });
+
+  var stateBtns = Array.prototype.slice.call(document.querySelectorAll('.states button'));
+  stateBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      stateBtns.forEach(function(o){ o.setAttribute('aria-pressed', String(o === b)); });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function(v){
+        v.hidden = v.dataset.view !== b.dataset.state;
+      });
+    });
+  });
+
+
+  // ─────────── grupos de alternância (calendário, caixa, abas) ───────────
+  function wireToggle(btnSel, attr, viewAttr, mode){
+    var btns = Array.prototype.slice.call(document.querySelectorAll(btnSel));
+    btns.forEach(function(b){
+      b.addEventListener('click', function(){
+        btns.forEach(function(o){ o.setAttribute(mode, String(o === b)); });
+        Array.prototype.forEach.call(document.querySelectorAll('[' + viewAttr + ']'), function(v){
+          v.hidden = v.getAttribute(viewAttr) !== b.dataset[attr];
+        });
+      });
+    });
+  }
+  wireToggle('[data-cal]', 'cal', 'data-cal-view', 'aria-pressed');
+  wireToggle('[data-cx]',  'cx',  'data-cx-view',  'aria-pressed');
+  wireToggle('[data-cli]', 'cli', 'data-cli-view', 'aria-selected');
+  wireToggle('[data-fic]', 'fic', 'data-fic-view', 'aria-selected');
+
+  // ─────────── semana ───────────
+  var DAYS = [['Seg','18'],['Ter','19'],['Qua','20'],['Qui','21'],['Sex','22'],['Sáb','23']];
+  var TODAY = 3;
+  var HOURS = [8,9,10,11,12,14,15,16,17,18,19];
+
+  // [dia, hora, quem, serviço, classe]
+  var EVENTS = [
+    [0,9,'Marcia Reis','Toxina','lud'],       [0,15,'Ana Beatriz','Drenagem','tai'],
+    [1,8,'Célia Nunes','Limpeza','tai'],      [1,10,'Roberta Sá','Preenchimento','lud'],
+    [1,16,'Tereza Lima','Peeling','tai'],     [2,9,'Iara Fontes','Skinbooster','lud'],
+    [2,14,'Almoço','Google','blk'],           [2,17,'Nara Vidal','Radiofrequência','tai'],
+    [3,8,'Adriana Vaz','Limpeza de pele','tai'],
+    [3,9,'Patrícia Lemes','Toxina botulínica','lud'],
+    [3,10,'Fernanda Ribas','Skinbooster','lud'],
+    [3,14,'Vaga aberta','3 avisadas','gap'],
+    [3,15,'Renata Alcântara','Radiofrequência','tai'],
+    [3,16,'Juliana Ferraz','Preenchimento','lud'],
+    [3,17,'Larissa Antunes','Avaliação','lud'],
+    [3,18,'Vanessa Coelho','Drenagem','tai'],
+    [4,9,'Sandra Melo','Bioestimulador','lud'],[4,11,'Dentista','Google','blk'],
+    [4,15,'Paula Neves','Microagulhamento','tai'],[4,16,'Diva Rocha','Toxina','lud'],
+    [5,9,'Heloísa Braga','Peeling','tai'],    [5,10,'Cida Moura','Preenchimento','lud']
+  ];
+
+  var week = document.getElementById('week');
+  if (week){
+    var frag = document.createDocumentFragment();
+
+    frag.appendChild(el('div','hd',''));
+    DAYS.forEach(function(d,i){
+      var h = el('div','hd' + (i === TODAY ? ' today' : ''), '');
+      h.appendChild(el('b','',d[0]));
+      h.appendChild(el('span','',d[1] + ' ago'));
+      frag.appendChild(h);
+    });
+
+    HOURS.forEach(function(hr){
+      frag.appendChild(el('div','hr', String(hr).padStart(2,'0') + 'h'));
+      for (var d = 0; d < 6; d++){
+        var cell = el('div','cell','');
+        EVENTS.filter(function(e){ return e[0] === d && e[1] === hr; }).forEach(function(e){
+          var ev = el('div','ev ' + e[4], '');
+          ev.appendChild(el('b','',e[2]));
+          ev.appendChild(el('span','',e[3]));
+          cell.appendChild(ev);
+        });
+        frag.appendChild(cell);
+      }
+    });
+    week.appendChild(frag);
+  }
+
+  // ─────────── mês ───────────
+  var month = document.getElementById('month');
+  if (month){
+    var mf = document.createDocumentFragment();
+    ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].forEach(function(d){
+      var h = el('div','hd','');
+      h.appendChild(el('b','',d));
+      mf.appendChild(h);
+    });
+    var occ = [0,0,0,0,0,.2,.1, .6,.8,.7,.9,1,.8,.3, .5,.9,.6,.85,.95,.7,.2,
+               .7,.6,.9,1,0,0,0, 0,0,0,0,0,0,0];
+    for (var i = 0; i < 35; i++){
+      var day = i - 5;
+      var cell = el('div','cell','');
+      cell.style.minHeight = '76px';
+      if (day >= 1 && day <= 31){
+        var n = el('div','', String(day));
+        n.style.cssText = 'font-size:var(--t-badge);color:var(--muted-soft);text-align:right;font-variant-numeric:tabular-nums';
+        if (day === 21){ n.style.color = 'var(--primary)'; n.style.fontWeight = '700'; }
+        cell.appendChild(n);
+        var v = occ[i] || 0;
+        if (v > 0){
+          var bar = el('div','','');
+          bar.style.cssText = 'margin-top:auto;height:' + Math.round(6 + v * 22) +
+            'px;border-radius:var(--r-xs);background:var(--c1);opacity:' + (0.22 + v * 0.6);
+          cell.appendChild(bar);
+          var lbl = el('div','', Math.round(v * 11) + ' atend.');
+          lbl.style.cssText = 'font-size:9px;color:var(--muted-soft);margin-top:3px';
+          cell.appendChild(lbl);
+        }
+      } else {
+        cell.style.background = 'var(--surface-soft)';
+      }
+      mf.appendChild(cell);
+    }
+    month.appendChild(mf);
+  }
+
+  function el(tag, cls, txt){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt) n.textContent = txt;
+    return n;
+  }
+
+  var stack = document.getElementById('stack');
+  var count = document.getElementById('count');
+  var navCount = document.querySelector('.shell-nav button[data-go="radar"] em');
+
+  function retire(card){
+    card.classList.add('gone');
+    window.setTimeout(function(){
+      card.remove();
+      var left = stack.querySelectorAll('.card').length;
+      count.textContent = String(left);
+      navCount.textContent = left ? String(left) : '';
+      sub.textContent = left
+        ? 'quinta, 21 de agosto · ' + left + ' para decidir'
+        : 'quinta, 21 de agosto · fila zerada';
+    }, 205);
+  }
+
+  function makeButton(cls, label, act){
+    var b = document.createElement('button');
+    b.className = cls;
+    b.textContent = label;
+    b.dataset.act = act;
+    return b;
+  }
+
+  stack.addEventListener('click', function(e){
+    var btn = e.target.closest('[data-act]');
+    if (!btn) { return; }
+    var card = btn.closest('.card');
+    var act = btn.dataset.act;
+
+    if (act === 'send' || act === 'confirm-skip') {
+      retire(card);
+      return;
+    }
+
+    if (act === 'skip') {
+      if (card.querySelector('.reason')) { return; }
+      var row = document.createElement('div');
+      row.className = 'reason';
+
+      var input = document.createElement('input');
+      input.placeholder = 'Por quê? (opcional)';
+      input.setAttribute('aria-label', 'Motivo');
+
+      row.appendChild(input);
+      row.appendChild(makeButton('btn secondary sm', 'Tirar da fila', 'confirm-skip'));
+      card.appendChild(row);
+      input.focus();
+      return;
+    }
+
+    if (act === 'edit') {
+      var bubble = card.querySelector('.bubble');
+      if (!bubble) { return; }
+      var text = bubble.firstChild.textContent.trim().replace(/\s+/g, ' ');
+
+      var ta = document.createElement('textarea');
+      ta.className = 'editor';
+      ta.value = text;
+      ta.setAttribute('aria-label', 'Mensagem');
+
+      bubble.replaceWith(ta);
+      ta.focus();
+      btn.remove();
+      card.querySelector('[data-act="send"]').textContent = 'Mandar assim';
+    }
+  });
+})();
+</script>

@@ -1,0 +1,13 @@
+{
+	"name": "@pelevia/tool-migrate",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "CLI de migração. Fala com @pelevia/tenancy; não abre conexão por conta própria.",
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@pelevia/tenancy": "workspace:*"
+	}
+}

@@ -1,0 +1,787 @@
+<title>Pelevia Design System</title>
+<style>
+/* @@FONTS@@ */
+/* @@CORE@@ */
+
+/* ═══════════ chrome do documento ═══════════ */
+
+.doc{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh;}
+
+.toc{
+  background:var(--canvas);border-right:1px solid var(--hairline-soft);
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+  padding:var(--sp-lg) var(--sp-md) var(--sp-xl);
+  display:flex;flex-direction:column;gap:var(--sp-base);
+}
+.toc-brand{padding:0 var(--sp-md) var(--sp-sm);}
+.toc-brand b{display:block;font-size:var(--t-display-sm);font-weight:600;letter-spacing:-.18px;}
+.toc-brand span{display:block;font-size:var(--t-caption-sm);color:var(--muted);}
+.toc > a{
+  display:flex;align-items:center;gap:var(--sp-md);
+  padding:var(--sp-md);border-radius:var(--r-sm);
+  color:var(--muted);text-decoration:none;font-size:var(--t-title);font-weight:500;
+  transition:background .15s var(--ease),color .15s var(--ease);
+}
+.toc > a i{
+  font-style:normal;font-size:var(--t-badge);font-weight:600;color:var(--muted-soft);
+  font-variant-numeric:tabular-nums;min-width:18px;
+}
+.toc > a:hover{background:var(--surface-soft);color:var(--ink);}
+.toc-note{
+  margin-top:auto;padding:var(--sp-base) var(--sp-md) 0;
+  font-size:var(--t-caption-sm);color:var(--muted);line-height:1.5;
+  border-top:1px solid var(--hairline-soft);
+}
+
+.body{padding:var(--sp-xxl) var(--sp-section) 96px;max-width:1220px;}
+
+h1.page{
+  font-size:var(--t-display-xl);font-weight:700;line-height:1.4;
+  margin:0 0 var(--sp-md);
+}
+p.page-lede{
+  font-size:var(--t-body);line-height:1.5;color:var(--body);
+  max-width:66ch;margin:0 0 var(--sp-section);
+}
+
+section.blk{margin-bottom:96px;scroll-margin-top:var(--sp-lg);}
+.blk-head{
+  display:flex;align-items:baseline;gap:var(--sp-md);
+  padding-bottom:var(--sp-base);margin-bottom:var(--sp-lg);
+  border-bottom:1px solid var(--hairline);
+}
+.blk-head .n{
+  font-size:var(--t-badge);font-weight:600;color:var(--muted-soft);
+  font-variant-numeric:tabular-nums;
+}
+.blk-head h2{margin:0;font-size:var(--t-display-lg);font-weight:500;line-height:1.18;letter-spacing:-.44px;}
+.blk-head .rule-note{margin-left:auto;font-size:var(--t-body-sm);color:var(--muted);}
+
+h3.sub{
+  font-size:var(--t-title);font-weight:600;line-height:1.25;
+  margin:var(--sp-xl) 0 var(--sp-md);
+}
+h3.sub:first-of-type{margin-top:0;}
+
+p.note{max-width:68ch;color:var(--body);margin:0 0 var(--sp-lg);font-size:var(--t-body-sm);line-height:1.5;}
+p.note b{color:var(--ink);font-weight:600;}
+code{
+  font-size:var(--t-caption-sm);font-weight:500;
+  background:var(--surface-strong);padding:2px 6px;border-radius:var(--r-xs);color:var(--body);
+}
+
+/* swatches */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:var(--sp-md);}
+.sw{border:1px solid var(--hairline-soft);border-radius:var(--r-md);overflow:hidden;}
+.sw .chip{height:72px;display:flex;align-items:flex-end;padding:var(--sp-sm) var(--sp-md);}
+.sw .chip b{font-size:var(--t-badge);font-weight:600;}
+.sw .meta{padding:var(--sp-md);display:flex;flex-direction:column;gap:2px;}
+.sw .meta .tok{font-size:var(--t-caption-sm);font-weight:600;}
+.sw .meta .hex{font-size:var(--t-caption-sm);color:var(--muted);font-variant-numeric:tabular-nums;}
+.sw .meta .use{font-size:var(--t-caption-sm);color:var(--muted-soft);}
+
+/* raio */
+.radii{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-md);}
+.rad{text-align:center;}
+.rad .box{
+  height:88px;background:var(--surface-strong);border:1px solid var(--hairline);
+  margin-bottom:var(--sp-sm);
+}
+.rad b{display:block;font-size:var(--t-caption);font-weight:600;}
+.rad span{display:block;font-size:var(--t-caption-sm);color:var(--muted);}
+
+/* escalas */
+.scale-row{
+  display:grid;grid-template-columns:126px 108px 1fr;gap:var(--sp-base);align-items:baseline;
+  padding:var(--sp-md) 0;border-bottom:1px solid var(--hairline-soft);
+}
+.scale-row .tok{font-size:var(--t-caption-sm);font-weight:600;color:var(--muted);}
+.scale-row .px{font-size:var(--t-caption-sm);color:var(--muted-soft);font-variant-numeric:tabular-nums;}
+
+.space-row{display:grid;grid-template-columns:104px 58px 1fr;gap:var(--sp-base);align-items:center;padding:var(--sp-xs) 0;}
+.space-row .tok{font-size:var(--t-caption-sm);font-weight:600;color:var(--muted);}
+.space-row .px{font-size:var(--t-caption-sm);color:var(--muted-soft);font-variant-numeric:tabular-nums;}
+.space-row .viz{height:14px;background:var(--primary);border-radius:var(--r-xs);}
+
+/* specimen */
+.spec{border:1px solid var(--hairline-soft);border-radius:var(--r-md);margin-bottom:var(--sp-base);overflow:hidden;}
+.spec-bar{
+  background:var(--surface-soft);border-bottom:1px solid var(--hairline-soft);
+  padding:var(--sp-md) var(--sp-base);display:flex;gap:var(--sp-md);align-items:baseline;
+}
+.spec-bar b{font-size:var(--t-caption);font-weight:600;}
+.spec-bar span{font-size:var(--t-caption-sm);color:var(--muted);margin-left:auto;}
+.spec-body{padding:var(--sp-lg);}
+.spec-body.tight{padding:0;}
+.spec-body .wrap{border:0;border-radius:0;}
+.row-demo{display:flex;flex-wrap:wrap;gap:var(--sp-md);align-items:center;}
+
+/* miniatura do shell */
+.shell-demo{min-height:0;border:1px solid var(--hairline);border-radius:var(--r-md);overflow:hidden;grid-template-columns:240px minmax(0,1fr);}
+.shell-demo .shell-rail{position:static;height:auto;border-right:1px solid var(--hairline-soft);}
+.shell-demo .shell-top{position:static;height:auto;padding:var(--sp-base) var(--sp-lg);}
+.shell-demo .shell-nav{overflow:visible;}
+.shell-demo .shell-content{padding:var(--sp-lg);}
+
+/* elevação */
+.elev{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-base);}
+.elev > div{padding:var(--sp-lg);border-radius:var(--r-md);background:var(--canvas);}
+.elev .flat{border:1px solid var(--hairline-soft);}
+.elev .lift{box-shadow:var(--shadow);}
+.elev b{display:block;font-size:var(--t-caption);font-weight:600;margin-bottom:var(--sp-xs);}
+.elev p{margin:0;font-size:var(--t-caption-sm);color:var(--muted);line-height:1.45;}
+
+/* motion */
+.motion-row{
+  display:grid;grid-template-columns:190px 96px 1fr;gap:var(--sp-base);
+  padding:var(--sp-md) 0;border-bottom:1px solid var(--hairline-soft);align-items:baseline;
+}
+.motion-row b{font-size:var(--t-caption);font-weight:600;}
+.motion-row .ms{font-size:var(--t-caption-sm);color:var(--muted-soft);font-variant-numeric:tabular-nums;}
+.motion-row span{font-size:var(--t-caption-sm);color:var(--muted);}
+
+/* desvios */
+.dev{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--sp-base);}
+.devc{border:1px solid var(--hairline-soft);border-radius:var(--r-md);padding:var(--sp-lg);}
+.devc b{display:block;font-size:var(--t-caption);font-weight:600;margin-bottom:var(--sp-sm);}
+.devc p{margin:0 0 var(--sp-sm);font-size:var(--t-caption-sm);color:var(--muted);line-height:1.5;}
+.devc p:last-child{margin-bottom:0;}
+.devc .why{color:var(--body);}
+
+@media (max-width:1000px){
+  .doc{grid-template-columns:1fr;}
+  .toc{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:var(--sp-xs);padding:var(--sp-base);}
+  .toc-note{display:none;}
+  .toc > a{padding:var(--sp-sm) var(--sp-md);}
+  .body{padding:var(--sp-lg) var(--sp-lg) var(--sp-xxl);}
+  .shell-demo{grid-template-columns:1fr;}
+  .shell-demo .shell-rail{display:none;}
+}
+</style>
+
+<div class="doc">
+  <nav class="toc">
+    <div class="toc-brand">
+      <b>Pelevia</b>
+      <span>Design System · v1.0</span>
+    </div>
+    <a href="#cor"><i>01</i><span>Cor</span></a>
+    <a href="#tipo"><i>02</i><span>Tipografia</span></a>
+    <a href="#raio"><i>03</i><span>Raio</span></a>
+    <a href="#espaco"><i>04</i><span>Espaço</span></a>
+    <a href="#elevacao"><i>05</i><span>Elevação</span></a>
+    <a href="#controles"><i>06</i><span>Controles</span></a>
+    <a href="#busca"><i>07</i><span>Busca</span></a>
+    <a href="#estado"><i>08</i><span>Estado</span></a>
+    <a href="#tabela"><i>09</i><span>Tabela</span></a>
+    <a href="#cartao"><i>10</i><span>Cartão do Radar</span></a>
+    <a href="#shell"><i>11</i><span>Esqueleto do app</span></a>
+    <a href="#movimento"><i>12</i><span>Movimento</span></a>
+    <a href="#desvios"><i>13</i><span>Desvios</span></a>
+    <div class="toc-note">
+      Derivado do <code>DESIGN.md</code> do projeto. Tipo em Inter, o substituto aberto
+      que o próprio documento indica para a Airbnb Cereal.
+    </div>
+  </nav>
+
+  <main class="body">
+    <h1 class="page">Design System</h1>
+    <p class="page-lede">
+      Canvas branco, uma voltagem de cor, forma macia. Nenhum canto vivo fora da grade do corpo.
+      A profundidade vem de separação de superfície e de recorte arredondado, não de camadas de sombra:
+      existe uma sombra no sistema inteiro, e ela aparece no hover do cartão e nos flutuantes.
+    </p>
+
+    <!-- ═══ 01 COR ═══ -->
+    <section class="blk" id="cor">
+      <div class="blk-head">
+        <span class="n">01</span>
+        <h2>Cor</h2>
+        <span class="rule-note">Uma voltagem, o resto é neutro</span>
+      </div>
+
+      <h3 class="sub">Voltagem</h3>
+      <p class="note">
+        Rausch carrega <b>toda ação primária, a seleção corrente e o orbe de busca</b>. Não existe cor
+        secundária de marca. Se um elemento não é ação nem seleção, ele é neutro.
+      </p>
+      <div class="swatches">
+        <div class="sw">
+          <div class="chip" style="background:#ff385c"><b style="color:#fff">Rausch</b></div>
+          <div class="meta"><span class="tok">--primary</span><span class="hex">#ff385c</span><span class="use">CTA, seleção, orbe</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#e00b41"><b style="color:#fff">Pressionado</b></div>
+          <div class="meta"><span class="tok">--primary-active</span><span class="hex">#e00b41</span><span class="use">hover e press</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#ffd1da"></div>
+          <div class="meta"><span class="tok">--primary-disabled</span><span class="hex">#ffd1da</span><span class="use">botão desabilitado</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#c13515"><b style="color:#fff">Erro</b></div>
+          <div class="meta"><span class="tok">--error</span><span class="hex">#c13515</span><span class="use">texto de erro, falta</span></div>
+        </div>
+      </div>
+
+      <h3 class="sub">Tinta</h3>
+      <div class="swatches">
+        <div class="sw">
+          <div class="chip" style="background:#222222"><b style="color:#fff">16,1:1</b></div>
+          <div class="meta"><span class="tok">--ink</span><span class="hex">#222222</span><span class="use">título, dado, botão secundário</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#3f3f3f"><b style="color:#fff">10,4:1</b></div>
+          <div class="meta"><span class="tok">--body</span><span class="hex">#3f3f3f</span><span class="use">texto corrido</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#6a6a6a"><b style="color:#fff">5,3:1</b></div>
+          <div class="meta"><span class="tok">--muted</span><span class="hex">#6a6a6a</span><span class="use">rótulo, coluna apagada</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#929292"><b style="color:#fff">3,0:1</b></div>
+          <div class="meta"><span class="tok">--muted-soft</span><span class="hex">#929292</span><span class="use">placeholder, ícone inerte</span></div>
+        </div>
+      </div>
+
+      <h3 class="sub">Superfície e fio</h3>
+      <div class="swatches">
+        <div class="sw">
+          <div class="chip" style="background:#ffffff;border-bottom:1px solid var(--hairline)"></div>
+          <div class="meta"><span class="tok">--canvas</span><span class="hex">#ffffff</span><span class="use">fundo de tudo</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#f7f7f7"></div>
+          <div class="meta"><span class="tok">--surface-soft</span><span class="hex">#f7f7f7</span><span class="use">hover de linha, campo inerte</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#f2f2f2"></div>
+          <div class="meta"><span class="tok">--surface-strong</span><span class="hex">#f2f2f2</span><span class="use">item de menu ativo, contador</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#ebebeb"></div>
+          <div class="meta"><span class="tok">--hairline-soft</span><span class="hex">#ebebeb</span><span class="use">linha de tabela, borda de cartão</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#dddddd"></div>
+          <div class="meta"><span class="tok">--hairline</span><span class="hex">#dddddd</span><span class="use">borda de campo e de busca</span></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background:#c1c1c1"></div>
+          <div class="meta"><span class="tok">--border-strong</span><span class="hex">#c1c1c1</span><span class="use">hover de campo, totalizador</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 02 TIPO ═══ -->
+    <section class="blk" id="tipo">
+      <div class="blk-head">
+        <span class="n">02</span>
+        <h2>Tipografia</h2>
+        <span class="rule-note">Pesos modestos, não 700 por reflexo</span>
+      </div>
+
+      <p class="note">
+        A Airbnb Cereal é proprietária. O <code>DESIGN.md</code> indica <b>Inter</b> como substituto aberto
+        mais próximo, com o entrelinha de display reduzido cerca de 2% para casar a altura de caixa.
+        É o que está em uso aqui.
+      </p>
+      <p class="note">
+        A regra que mais diferencia esse sistema de um SaaS comum: <b>display fica em 500 e 600</b>,
+        não em 700. O peso pesado é exceção, não o padrão.
+      </p>
+
+      <div class="scale-row"><span class="tok">rating-display</span><span class="px">64 · 700</span><span style="font-size:64px;font-weight:700;line-height:1.1;letter-spacing:-1px">5</span></div>
+      <div class="scale-row"><span class="tok">display-xl</span><span class="px">28 · 700</span><span style="font-size:28px;font-weight:700;line-height:1.4">Radar</span></div>
+      <div class="scale-row"><span class="tok">display-lg</span><span class="px">22 · 500</span><span style="font-size:22px;font-weight:500;line-height:1.18;letter-spacing:-.44px">Piloto automático</span></div>
+      <div class="scale-row"><span class="tok">display-sm</span><span class="px">20 · 600</span><span style="font-size:20px;font-weight:600;line-height:1.2;letter-spacing:-.18px">Quinta, 21 de agosto</span></div>
+      <div class="scale-row"><span class="tok">title-md</span><span class="px">16 · 600</span><span style="font-size:16px;font-weight:600">Renata Alcântara</span></div>
+      <div class="scale-row"><span class="tok">body-md</span><span class="px">16 · 400</span><span style="font-size:16px;line-height:1.5">Texto corrido e mensagem escrita pela IA</span></div>
+      <div class="scale-row"><span class="tok">body-sm</span><span class="px">14 · 400</span><span style="font-size:14px">Linha de tabela e rótulo de campo</span></div>
+      <div class="scale-row"><span class="tok">caption-sm</span><span class="px">13 · 400</span><span style="font-size:13px;color:var(--muted)">Dica de campo, legenda, rodapé</span></div>
+      <div class="scale-row"><span class="tok">micro-label</span><span class="px">12 · 700</span><span style="font-size:12px;font-weight:700;color:var(--muted)">Cabeçalho de tabela</span></div>
+      <div class="scale-row"><span class="tok">badge</span><span class="px">11 · 600</span><span style="font-size:11px;font-weight:600">Contador e selo</span></div>
+      <div class="scale-row"><span class="tok">uppercase-tag</span><span class="px">8 · 700</span><span style="font-size:8px;font-weight:700;letter-spacing:.32px;text-transform:uppercase">Grupo de navegação</span></div>
+    </section>
+
+    <!-- ═══ 03 RAIO ═══ -->
+    <section class="blk" id="raio">
+      <div class="blk-head">
+        <span class="n">03</span>
+        <h2>Raio</h2>
+        <span class="rule-note">Não existe canto vivo fora da grade</span>
+      </div>
+
+      <p class="note">
+        A linguagem de forma é <b>macia em todo elemento interativo</b>. Botão em 8, cartão em 14,
+        busca e selo em pílula. Canto reto só sobra na grade do corpo e nas abas de produto, que
+        são texto sem superfície.
+      </p>
+
+      <div class="radii">
+        <div class="rad"><div class="box" style="border-radius:0"></div><b>none · 0</b><span>grade do corpo</span></div>
+        <div class="rad"><div class="box" style="border-radius:4px"></div><b>xs · 4</b><span>anel de foco, chip</span></div>
+        <div class="rad"><div class="box" style="border-radius:8px"></div><b>sm · 8</b><span>botão, campo</span></div>
+        <div class="rad"><div class="box" style="border-radius:14px"></div><b>md · 14</b><span>cartão, tabela, tarja</span></div>
+        <div class="rad"><div class="box" style="border-radius:20px"></div><b>lg · 20</b><span>superfície grande</span></div>
+        <div class="rad"><div class="box" style="border-radius:32px"></div><b>xl · 32</b><span>faixa de categoria</span></div>
+        <div class="rad"><div class="box" style="border-radius:9999px"></div><b>full · pílula</b><span>busca, selo, avatar, orbe</span></div>
+      </div>
+    </section>
+
+    <!-- ═══ 04 ESPAÇO ═══ -->
+    <section class="blk" id="espaco">
+      <div class="blk-head">
+        <span class="n">04</span>
+        <h2>Espaço</h2>
+        <span class="rule-note">Base 4px, micro-passo 2px</span>
+      </div>
+
+      <p class="note">
+        A filosofia do sistema é <b>abrir na abertura e apertar na lista</b>: seção respira 64px,
+        mas as linhas de conteúdo ficam a 16px uma da outra. O contraste é intencional.
+      </p>
+
+      <div class="space-row"><span class="tok">--sp-xxs</span><span class="px">2px</span><span class="viz" style="width:2px"></span></div>
+      <div class="space-row"><span class="tok">--sp-xs</span><span class="px">4px</span><span class="viz" style="width:4px"></span></div>
+      <div class="space-row"><span class="tok">--sp-sm</span><span class="px">8px</span><span class="viz" style="width:8px"></span></div>
+      <div class="space-row"><span class="tok">--sp-md</span><span class="px">12px</span><span class="viz" style="width:12px"></span></div>
+      <div class="space-row"><span class="tok">--sp-base</span><span class="px">16px</span><span class="viz" style="width:16px"></span></div>
+      <div class="space-row"><span class="tok">--sp-lg</span><span class="px">24px</span><span class="viz" style="width:24px"></span></div>
+      <div class="space-row"><span class="tok">--sp-xl</span><span class="px">32px</span><span class="viz" style="width:32px"></span></div>
+      <div class="space-row"><span class="tok">--sp-xxl</span><span class="px">48px</span><span class="viz" style="width:48px"></span></div>
+      <div class="space-row"><span class="tok">--sp-section</span><span class="px">64px</span><span class="viz" style="width:64px"></span></div>
+    </section>
+
+    <!-- ═══ 05 ELEVAÇÃO ═══ -->
+    <section class="blk" id="elevacao">
+      <div class="blk-head">
+        <span class="n">05</span>
+        <h2>Elevação</h2>
+        <span class="rule-note">Uma sombra no sistema inteiro</span>
+      </div>
+
+      <p class="note">
+        Não existe escada de elevação. Ou a superfície é plana, ou ela recebe <b>a única sombra
+        definida</b>. Ela aparece no hover do cartão, na barra de busca em repouso e nos flutuantes.
+        95% das superfícies são planas.
+      </p>
+
+      <div class="elev">
+        <div class="flat">
+          <b>Plana</b>
+          <p>Corpo, tabela, seção, rodapé. Separação por fio e por superfície.</p>
+        </div>
+        <div class="lift">
+          <b>Uma camada</b>
+          <p>Hover de cartão, busca em repouso, menu suspenso, seletor de data.</p>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:var(--sp-lg)">
+        <code>rgba(0,0,0,.02) 0 0 0 1px, rgba(0,0,0,.04) 0 2px 6px, rgba(0,0,0,.1) 0 4px 8px</code>
+      </p>
+    </section>
+
+    <!-- ═══ 06 CONTROLES ═══ -->
+    <section class="blk" id="controles">
+      <div class="blk-head">
+        <span class="n">06</span>
+        <h2>Controles</h2>
+        <span class="rule-note">Nenhum componente entra sem todos os estados</span>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Botão</b><span>48px de altura · raio 8 · peso 500</span></div>
+        <div class="spec-body">
+          <div class="row-demo" style="margin-bottom:var(--sp-lg)">
+            <button class="btn">Mandar</button>
+            <button class="btn secondary">Editar</button>
+            <button class="btn text">Agora não</button>
+            <button class="btn" disabled>Sem saldo</button>
+          </div>
+          <div class="row-demo">
+            <button class="btn pill">Virar plano</button>
+            <button class="btn secondary sm">Detalhe</button>
+            <button class="icon-btn">↗</button>
+            <button class="icon-btn fill">×</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Campo</b><span>56px de altura · raio 8 · foco engrossa para tinta</span></div>
+        <div class="spec-body">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:var(--sp-lg)">
+            <div class="field">
+              <label for="f1">Cliente</label>
+              <input id="f1" placeholder="Nome, CPF ou telefone">
+              <span class="hint">Busca em toda a base da clínica.</span>
+            </div>
+            <div class="field">
+              <label for="f2">Valor</label>
+              <input id="f2" value="R$ 1.850,00">
+            </div>
+            <div class="field">
+              <label for="f3">CPF</label>
+              <input id="f3" value="123.456.789-0" aria-invalid="true" aria-describedby="f3msg">
+              <span class="msg" id="f3msg">Faltou um dígito. O CPF tem 11.</span>
+            </div>
+            <div class="field">
+              <label for="f4">Profissional</label>
+              <input id="f4" value="Definido pelo serviço" disabled>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Esqueleto de carga</b><span>nunca spinner no meio do conteúdo</span></div>
+        <div class="spec-body">
+          <div style="max-width:520px;border:1px solid var(--hairline-soft);border-radius:var(--r-md);padding:var(--sp-lg);display:flex;flex-direction:column;gap:var(--sp-md)" aria-busy="true">
+            <div class="bar" style="width:34%"></div>
+            <div class="bar" style="width:88%"></div>
+            <div class="bar" style="width:61%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 07 BUSCA ═══ -->
+    <section class="blk" id="busca">
+      <div class="blk-head">
+        <span class="n">07</span>
+        <h2>Busca</h2>
+        <span class="rule-note">A assinatura do sistema</span>
+      </div>
+
+      <p class="note">
+        A pílula com o orbe é o gesto mais reconhecível da linguagem. Aqui ela não busca destino
+        de viagem, busca cliente, venda e produto. <b>É o único lugar do app onde a sombra aparece
+        em repouso.</b>
+      </p>
+
+      <div class="spec">
+        <div class="spec-body">
+          <div class="searchbar" style="max-width:520px">
+            <div class="seg">
+              <b>Buscar</b>
+              <span>Cliente, venda, produto</span>
+            </div>
+            <kbd>⌘K</kbd>
+            <span class="orb">⌕</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 08 ESTADO ═══ -->
+    <section class="blk" id="estado">
+      <div class="blk-head">
+        <span class="n">08</span>
+        <h2>Estado</h2>
+        <span class="rule-note">Forma junto com cor, nunca cor sozinha</span>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Marca</b><span>a forma já diz o que é</span></div>
+        <div class="spec-body">
+          <div class="row-demo" style="gap:var(--sp-xl)">
+            <span class="mk done">Atendida</span>
+            <span class="mk open">Marcada</span>
+            <span class="mk hold">Aguardando</span>
+            <span class="mk miss">Faltou</span>
+            <span class="mk off">Cancelada</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Selo e etiqueta</b><span>pílula, sempre</span></div>
+        <div class="spec-body">
+          <div class="row-demo">
+            <span class="badge">★ Favorita</span>
+            <span class="badge ink">Automático</span>
+            <span class="badge flat">Aprovação</span>
+            <span class="badge soft">Travado</span>
+            <span class="badge danger">Janela de 30 dias</span>
+            <span class="tag">Novo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Tarja</b><span>explica uma decisão da máquina</span></div>
+        <div class="spec-body">
+          <div style="display:flex;flex-direction:column;gap:var(--sp-md);max-width:560px">
+            <div class="flag">
+              <b>Tratamento sensível.</b>
+              O procedimento não é citado na mensagem. WhatsApp aparece na tela de bloqueio.
+            </div>
+            <div class="flag lock">
+              <b>Sempre manual.</b>
+              Mensagem sobre dinheiro nunca ganha piloto automático.
+            </div>
+            <div class="flag stop">
+              <b>Bloqueada.</b>
+              O texto prometia resultado. Resolução CFM 2.336/2023.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 09 TABELA ═══ -->
+    <section class="blk" id="tabela">
+      <div class="blk-head">
+        <span class="n">09</span>
+        <h2>Tabela</h2>
+        <span class="rule-note">Três densidades declaradas</span>
+      </div>
+
+      <p class="note">
+        O <code>DESIGN.md</code> não tem componente de tabela, porque descreve um marketplace.
+        Esta foi derivada da gramática do sistema: superfície branca com recorte de 14, cabeçalho
+        em <code>micro-label</code> apagado, fio <code>hairline-soft</code> entre linhas, hover em
+        <code>surface-soft</code>. <b>A densidade é generosa como o resto do sistema</b> —
+        44, 52 e 64px, não 28.
+      </p>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Folgada · 64px</b><span>o usuário decide em cada linha</span></div>
+        <div class="spec-body tight">
+          <div class="wrap">
+            <table class="t roomy">
+              <thead><tr><th style="width:88px">Hora</th><th>Cliente</th><th>Serviço</th><th style="width:150px">Situação</th></tr></thead>
+              <tbody>
+                <tr><td>15:00</td><td class="who">Renata Alcântara</td><td class="dim">Radiofrequência, 7/10</td><td><span class="mk open">Confirmada</span></td></tr>
+                <tr><td>16:00</td><td class="who">Juliana Ferraz</td><td class="dim">Preenchimento labial</td><td><span class="mk open">Confirmada</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Padrão · 52px com agrupamento</b><span>operação do dia</span></div>
+        <div class="spec-body tight">
+          <div class="wrap">
+            <table class="t">
+              <thead><tr><th style="width:88px">Hora</th><th>Cliente</th><th>Serviço</th><th style="width:120px">Profissional</th><th style="width:140px">Situação</th></tr></thead>
+              <tbody>
+                <tr class="grp"><th colspan="5">Manhã</th></tr>
+                <tr><td>08:00</td><td class="who">Adriana Vaz</td><td class="dim">Limpeza de pele</td><td class="dim">Tainá</td><td><span class="mk done">Atendida</span></td></tr>
+                <tr><td>11:30</td><td class="who">Sônia Del Rey</td><td class="dim">Microagulhamento, 4/6</td><td class="dim">Tainá</td><td><span class="mk miss">Faltou</span></td></tr>
+                <tr class="grp"><th colspan="5">Tarde</th></tr>
+                <tr class="gap"><td>14:00</td><td colspan="3">Vaga aberta. 3 pessoas da lista de espera avisadas às 08:12.</td><td><span class="mk hold">Aguardando</span></td></tr>
+                <tr><td>16:00</td><td class="who">Juliana Ferraz</td><td class="dim">Preenchimento labial</td><td class="dim">Ludmilla</td><td><span class="mk open">Confirmada</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-bar"><b>Apertada · 44px com totalizador</b><span>conferência de número</span></div>
+        <div class="spec-body tight">
+          <div class="wrap">
+            <table class="t compact">
+              <thead><tr><th>Meio</th><th class="num" style="width:180px">Valor</th></tr></thead>
+              <tbody>
+                <tr><td>Pix</td><td class="num">R$ 4.280,00</td></tr>
+                <tr><td>Cartão de crédito</td><td class="num">R$ 6.150,00</td></tr>
+                <tr><td class="dim">Taxa de cartão</td><td class="num neg">− R$ 227,55</td></tr>
+                <tr class="total"><td>Entrou hoje</td><td class="num">R$ 10.542,45</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 10 CARTÃO ═══ -->
+    <section class="blk" id="cartao">
+      <div class="blk-head">
+        <span class="n">10</span>
+        <h2>Cartão do Radar</h2>
+        <span class="rule-note">Unidade de decisão</span>
+      </div>
+
+      <p class="note">
+        Quatro coisas obrigatórias: <b>quanto vale, por que agora, a mensagem pronta, três botões.</b>
+        Alvo de leitura: menos de 10 segundos. Passe o ponteiro para ver a única sombra do sistema.
+      </p>
+
+      <div class="card" style="max-width:600px">
+        <div class="card-pad" style="display:flex;align-items:baseline;gap:var(--sp-base);border-bottom:1px solid var(--hairline-soft);padding-bottom:var(--sp-base)">
+          <span style="font-size:var(--t-display-sm);font-weight:600;letter-spacing:-.18px">Maria Souza</span>
+          <span style="margin-left:auto;text-align:right">
+            <b style="display:block;font-size:var(--t-display-md);font-weight:700;font-variant-numeric:tabular-nums">R$ 1.200</b>
+            <span style="font-size:var(--t-caption-sm);color:var(--muted)">estimado</span>
+          </span>
+        </div>
+        <div style="padding:var(--sp-base) var(--sp-lg);font-size:var(--t-body-sm);color:var(--body);line-height:1.5">
+          Botox em <b style="color:var(--ink);font-weight:600">12 de maio</b>, há
+          <b style="color:var(--ink);font-weight:600">97 dias</b>. O ciclo dela é de 90.
+          Voltou 4 vezes em 2 anos, sempre com a Ludmilla.
+          <span style="display:block;margin-top:var(--sp-xs);font-size:var(--t-caption-sm);color:var(--muted-soft);font-variant-numeric:tabular-nums">
+            R$ 1.500 de ticket médio × 80% de chance de voltar = R$ 1.200
+          </span>
+        </div>
+        <div style="margin:0 var(--sp-lg) var(--sp-base);padding:var(--sp-base);background:var(--surface-soft);border-radius:var(--r-md);font-size:var(--t-body);line-height:1.5;max-width:46ch">
+          Oi, Maria! Aqui é da clínica. Seu botox foi em maio, já deu o tempinho de repetir.
+          A Ludmilla tem quinta 14h ou sexta 10h. Qual fica melhor pra você?
+          <span style="display:block;margin-top:var(--sp-md);font-size:var(--t-caption-sm);color:var(--muted)">WhatsApp · 156 caracteres</span>
+        </div>
+        <div style="display:flex;gap:var(--sp-md);padding:0 var(--sp-lg) var(--sp-lg);flex-wrap:wrap">
+          <button class="btn">Mandar</button>
+          <button class="btn secondary">Editar</button>
+          <button class="btn text">Agora não</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 11 SHELL ═══ -->
+    <section class="blk" id="shell">
+      <div class="blk-head">
+        <span class="n">11</span>
+        <h2>Esqueleto do app</h2>
+        <span class="rule-note">Derivado, não copiado</span>
+      </div>
+
+      <p class="note">
+        O <code>DESIGN.md</code> descreve uma barra de topo de marketplace, não um trilho lateral.
+        Este foi derivado da mesma gramática: item de menu como pílula suave de 8, ativo em
+        <code>surface-strong</code> com tinta cheia, contador em pílula que vira Rausch quando é
+        o item corrente. <b>Nenhum sublinhado colorido</b> — o sistema marca seleção por peso e
+        superfície, não por barra.
+      </p>
+
+      <div class="shell shell-demo">
+        <div class="shell-rail">
+          <button class="clinic">
+            <span class="mark">LR</span>
+            <span class="txt">
+              <b>Ludmilla Rabelo</b>
+              <span>Goiânia · GO</span>
+            </span>
+            <span class="chev">▾</span>
+          </button>
+
+          <nav class="shell-nav">
+            <div class="grp">Hoje</div>
+            <a href="#shell" class="here"><span>Radar</span><em>5</em></a>
+            <a href="#shell"><span>Agenda</span><em>9</em></a>
+            <div class="grp">Operação</div>
+            <a href="#shell"><span>Clientes</span><em></em></a>
+            <a href="#shell"><span>Caixa</span><em>1</em></a>
+          </nav>
+
+          <div class="shell-foot">
+            <div class="conn">
+              <span class="mk done"></span>
+              <span>WhatsApp <b>conectado</b></span>
+            </div>
+            <div class="me">
+              <span class="av">S</span>
+              <span class="txt">
+                Sirlene Matos
+                <span>Recepção</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="shell-main">
+          <div class="shell-top">
+            <div class="ctx">
+              <b>Radar</b>
+              <span>quinta, 21 de agosto · 5 para decidir</span>
+            </div>
+            <div class="searchbar" style="margin-left:auto;min-width:240px">
+              <div class="seg"><b>Buscar</b><span>Cliente, venda</span></div>
+              <kbd>⌘K</kbd>
+              <span class="orb">⌕</span>
+            </div>
+            <button class="btn">Novo agendamento</button>
+          </div>
+
+          <div class="shell-content">
+            <div style="display:flex;align-items:flex-end;gap:var(--sp-xl)">
+              <div>
+                <div style="font-size:var(--t-caption-sm);color:var(--muted)">Para decidir hoje</div>
+                <div style="font-size:var(--t-rating);font-weight:700;line-height:1.1;letter-spacing:-1px">5</div>
+              </div>
+              <div style="padding-bottom:var(--sp-md)">
+                <div style="font-size:var(--t-caption-sm);color:var(--muted)">Valor na fila</div>
+                <div style="font-size:var(--t-display-lg);font-weight:500;letter-spacing:-.44px">R$ 8.350</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 12 MOVIMENTO ═══ -->
+    <section class="blk" id="movimento">
+      <div class="blk-head">
+        <span class="n">12</span>
+        <h2>Movimento</h2>
+        <span class="rule-note">Só comunica mudança de estado</span>
+      </div>
+
+      <div class="motion-row"><b>Hover de botão</b><span class="ms">150ms</span><span>Fundo troca para o tom pressionado. Sem transformar, sem mudar sombra.</span></div>
+      <div class="motion-row"><b>Hover de cartão</b><span class="ms">150ms</span><span>Ganha a sombra única. Sem levantar, sem escalar.</span></div>
+      <div class="motion-row"><b>Foco</b><span class="ms">0ms</span><span>Instantâneo. Anel de tinta de 2px com 2px de folga e raio 4.</span></div>
+      <div class="motion-row"><b>Cartão resolvido</b><span class="ms">200ms</span><span>Opacidade e 8px para cima. Única saída animada do sistema.</span></div>
+      <div class="motion-row"><b>Troca de tela</b><span class="ms">0ms</span><span>Sem transição. Quem opera 8 horas não quer assistir nada.</span></div>
+      <p class="note" style="margin-top:var(--sp-lg)">
+        Curva única: <code>cubic-bezier(.22,1,.36,1)</code>. Tudo respeita
+        <code>prefers-reduced-motion</code>.
+      </p>
+    </section>
+
+    <!-- ═══ 13 DESVIOS ═══ -->
+    <section class="blk" id="desvios">
+      <div class="blk-head">
+        <span class="n">13</span>
+        <h2>Desvios</h2>
+        <span class="rule-note">Onde me afastei do DESIGN.md, e por quê</span>
+      </div>
+
+      <p class="note">
+        O <code>DESIGN.md</code> descreve um <b>marketplace de consumo guiado por fotografia</b>.
+        O Pelevia é uma ferramenta densa, operada oito horas por dia por alguém de pé no balcão.
+        A cor, a forma, o tipo e a elevação atravessam inteiros. Estes quatro pontos não.
+      </p>
+
+      <div class="dev">
+        <div class="devc">
+          <b>Trilho lateral em vez de barra de topo</b>
+          <p>O documento define <code>top-nav</code> de 80px com abas centradas.</p>
+          <p class="why">Um app com sete módulos e contagem viva por módulo não cabe em aba
+          centrada. O trilho usa a mesma gramática: pílula de 8, ativo por superfície e peso.</p>
+        </div>
+        <div class="devc">
+          <b>Tabela, que o documento não tem</b>
+          <p>O sistema original resolve tudo em cartão de propriedade sobre foto.</p>
+          <p class="why">Agenda, caixa e estoque são dado tabular. Cartão para isso seria pior
+          para quem confere número. A tabela herda superfície, fio e recorte do sistema.</p>
+        </div>
+        <div class="devc">
+          <b>Corpo em 14px, não 16px</b>
+          <p>O documento usa <code>body-md</code> 16px como padrão de leitura.</p>
+          <p class="why">16px vale em prosa e na mensagem da IA, e é o que usamos lá. Em linha de
+          tabela, 16px derruba a quantidade de agendamentos visíveis sem rolar.</p>
+        </div>
+        <div class="devc">
+          <b>Sem fotografia</b>
+          <p>O documento diz que a profundidade vem da foto e do espaço em branco.</p>
+          <p class="why">Aqui não existe banco de imagem. A profundidade vem só de superfície,
+          fio e recorte. Por isso o recorte arredondado carrega mais peso neste sistema que no original.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>

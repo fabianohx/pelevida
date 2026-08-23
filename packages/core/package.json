@@ -1,0 +1,21 @@
+{
+	"name": "@pelevia/core",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Dom\u00ednio e motor. Zero import de framework, zero acesso a banco.",
+	"exports": {
+		".": "./src/index.ts",
+		"./browser": "./src/browser.ts"
+	},
+	"types": "./src/index.ts",
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@pelevia/ports": "workspace:*",
+		"date-fns": "^4.4.0",
+		"date-fns-tz": "^3.2.0",
+		"zod": "^4.4.3"
+	}
+}

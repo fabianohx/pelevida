@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Só contexto confiável aqui: nada vindo de título, corpo ou branch de PR
+# entra em `run:` neste arquivo.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+
+    env:
+      CONTROL_DATABASE_URL: postgres://pelevia:pelevia@127.0.0.1:55432/pelevia_control
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint e formato
+        run: pnpm exec biome ci .
+
+      - name: Fronteira de banco
+        run: bash tools/ci/check-db-boundary.sh
+
+      - name: Portão de clínica
+        run: bash tools/ci/check-tenant-guard.sh
+
+      - name: Receita não soma venda cancelada
+        run: python3 tools/ci/check-receita.py
+
+      - name: Componente cliente não puxa código de servidor
+        run: python3 tools/ci/check-cliente.py
+
+      - name: Canal de QR fora do app
+        run: bash tools/ci/check-qr-processo.sh
+
+      - name: Sem eixo duplo, sem paleta ciclada
+        run: python3 tools/ci/check-grafico.py
+
+      - name: Classe utilitária existe no theme.css
+        run: python3 tools/ci/check-tokens.py
+
+      - name: Tela construída aparece no menu
+        run: python3 tools/ci/check-trilho.py
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Testes unitários
+        run: pnpm test
+
+      # O mesmo compose que roda na máquina de quem desenvolve, em vez de um
+      # bloco `services:`. O teste da Task 8 precisa de um PgBouncer com
+      # arquivo de configuração montado, e duas configurações diferentes de
+      # PgBouncer é como uma delas para de refletir a outra.
+      - name: Subir Postgres e PgBouncer
+        run: pnpm db:up
+
+      # Sem banco isto falha, e é de propósito: teste de integração que se pula
+      # sozinho quando o Postgres não está lá é teste que não existe.
+      - name: Testes de integração
+        run: pnpm test:integration
+
+      - name: Derrubar
+        if: always()
+        run: pnpm db:down

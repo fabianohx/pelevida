@@ -1,0 +1,143 @@
+{
+	"linhas": {
+		"atendimentos": [
+			[
+				"1",
+				"26/08/2024",
+				"09:00",
+				"JOSÉ  DA SILVA",
+				null,
+				null,
+				"51536-PLANO CORPORAL",
+				"120",
+				"Ludmilla",
+				null,
+				null,
+				"Serviço",
+				"Atendido",
+				"(61)99166-9923"
+			],
+			[
+				"2",
+				"02/09/2024",
+				"10:00",
+				"MARIA CONCEIÇÃO",
+				null,
+				null,
+				"9-LIMPEZA",
+				"60",
+				"Ana",
+				null,
+				null,
+				"Serviço",
+				"Desmarcado",
+				null
+			],
+			[
+				"3",
+				"02/09/2024",
+				"11:00",
+				"ana-clara souza",
+				null,
+				null,
+				"LIMPEZA",
+				"60",
+				"Ana",
+				null,
+				null,
+				"Serviço",
+				"Atendido",
+				null
+			]
+		],
+		"vendas": [
+			[
+				"1",
+				"05/07/2026",
+				"14648261-JOSÉ  DA SILVA",
+				"123",
+				null,
+				"Ludmilla",
+				"Plano",
+				"PLANO CORPORAL , DRENAGEM ",
+				"Plano - Aprovado",
+				"1",
+				"1.234,56",
+				"34,56",
+				"1.200,00"
+			],
+			[
+				"2",
+				"06/07/2026",
+				"2-MARIA CONCEIÇÃO",
+				null,
+				null,
+				null,
+				"Serviço",
+				"LIMPEZA ",
+				"Plano - Aprovado, Serviço - Cancelado",
+				"1",
+				"500,00",
+				"0,00",
+				"500,00"
+			],
+			[
+				"CRÉDITO ITAÚ 9X - Visa",
+				"3.483,00",
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			]
+		]
+	},
+	"esperado": {
+		"atendimentos": [
+			{
+				"dia": "2024-08-26",
+				"chave": "JOSE DA SILVA",
+				"status": "Atendido"
+			},
+			{
+				"dia": "2024-09-02",
+				"chave": "MARIA CONCEICAO",
+				"status": "Desmarcado"
+			},
+			{
+				"dia": "2024-09-02",
+				"chave": "ANA-CLARA SOUZA",
+				"status": "Atendido"
+			}
+		],
+		"vendas": [
+			{
+				"dia": "2026-07-05",
+				"chave": "JOSE DA SILVA",
+				"liquidoCents": 120000,
+				"vale": true
+			},
+			{
+				"dia": "2026-07-06",
+				"chave": "MARIA CONCEICAO",
+				"liquidoCents": 50000,
+				"vale": false
+			}
+		]
+	},
+	"real": {
+		"atendimentos": 12598,
+		"clientesNosAtendimentos": 1353,
+		"atendidos": 8136,
+		"vendas": 897,
+		"clientesNasVendas": 387,
+		"contamComoReceita": 878,
+		"receitaCents": 98622343
+	}
+}

@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "@pelevia/ui/theme.css";
+
+/* O kit compartilhado mora fora de apps/web; sem isto o Tailwind não varre
+   as classes usadas lá dentro. */
+@source "../../../packages/ui/src";
+
+@layer base {
+	body {
+		background: var(--color-canvas);
+		color: var(--color-ink);
+		font-size: var(--text-body-sm);
+		line-height: 1.43;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-ink);
+		outline-offset: 2px;
+		border-radius: var(--radius-xs);
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"name": "@pelevia/tenancy",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Cat\u00e1logo, registro de pools, resolu\u00e7\u00e3o de schema, provisionamento. \u00danico lugar com acesso a banco.",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"types": "./src/index.ts",
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@pelevia/db": "workspace:*",
+		"kysely": "^0.29.5",
+		"pg": "^8.23.0",
+		"@pelevia/core": "workspace:*",
+		"@pelevia/ports": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/pg": "^8.15.0"
+	}
+}

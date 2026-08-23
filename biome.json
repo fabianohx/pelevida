@@ -1,0 +1,94 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.9/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": [
+			"apps/**",
+			"packages/**",
+			"tools/**",
+			"*.json",
+			"*.ts",
+			"!**/.next",
+			"!**/node_modules",
+			"!**/*.d.ts"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"lineWidth": 100
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		}
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended"
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["packages/core/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["react", "react-dom", "react/**", "react-dom/**", "next", "next/**"],
+										"message": "packages/core não importa framework. O motor tem que rodar sem subir o Next."
+									},
+									{
+										"group": [
+											"pg",
+											"kysely",
+											"kysely/**",
+											"@pelevia/db",
+											"@pelevia/tenancy",
+											"@pelevia/adapters"
+										],
+										"message": "packages/core não toca banco nem adapter. Depende de @pelevia/ports."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**", "!packages/tenancy/**", "!packages/db/**", "!packages/core/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["pg", "pg-pool", "pg/**", "kysely", "kysely/**"],
+										"message": "Acesso a banco só dentro de packages/tenancy. Use withTenant."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
+}

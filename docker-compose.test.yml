@@ -1,0 +1,38 @@
+# Postgres para os testes de integração. Não é ambiente de desenvolvimento —
+# sobe vazio, é derrubado à vontade e os testes limpam o schema antes de rodar.
+services:
+  postgres:
+    # pgvector em vez do Postgres puro: o acervo (Task 12c) precisa da extensão,
+    # e ter duas imagens diferentes entre teste e produção é como uma delas
+    # deixa de refletir a outra.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: pelevia
+      POSTGRES_USER: pelevia
+      POSTGRES_DB: pelevia_control
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pelevia -d pelevia_control"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # O PgBouncer existe só para o teste da Task 8. Modo transação, um servidor
+  # no pool: é a configuração em que `SET` sem `LOCAL` entrega dado de uma
+  # clínica para outra.
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p3
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    ports:
+      - "56432:6432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U pelevia -d pelevia_shard_test || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

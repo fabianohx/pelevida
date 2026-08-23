@@ -1,0 +1,15 @@
+{
+	"name": "@pelevia/tool-seed",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Semeia um ambiente de desenvolvimento: um shard, uma clínica, um usuário.",
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@pelevia/core": "workspace:*",
+		"@pelevia/tenancy": "workspace:*"
+	},
+	"devDependencies": {}
+}

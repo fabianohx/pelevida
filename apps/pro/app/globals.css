@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "@pelevia/ui/theme.css";
+
+@source "../../../packages/ui/src";
+
+@layer base {
+	body {
+		background: var(--color-canvas);
+		color: var(--color-ink);
+		font-size: var(--text-body-sm);
+		line-height: 1.43;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	/*
+	 * Alvo de toque de 44px, não 32.
+	 *
+	 * A tela é usada de luva, em pé, com a cliente na maca esperando. O que na
+	 * web é um botão confortável, aqui é um erro de toque.
+	 */
+	button,
+	a[role="button"],
+	label[role="button"] {
+		min-height: 44px;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-ink);
+		outline-offset: 2px;
+		border-radius: var(--radius-xs);
+	}
+}

@@ -1,0 +1,73 @@
+# Pelevia
+
+SaaS multi-clínica para estética avançada no Brasil. Planejamento fechado, código ainda não começou.
+
+**Antes de qualquer coisa, leia `.fabs-orch/README.md`.** Ele tem a ordem de leitura, o estado atual e o próximo passo.
+
+## O que é
+
+Concorrentes (Belle, Trinks, Boulevard) são **arquivos**: guardam o que aconteceu. Pelevia é um **motor**: lê o que aconteceu e empurra a próxima ação.
+
+**Desde 2026-08-21 o motor não é o produto inteiro — é o primeiro morador dele.** O produto é uma **base de IA**: acervo por clínica (links, documentos, prompt-mestre) mais agentes que atuam sobre o sistema. O motor noturno é o agente embutido, versionado e preso a um corpo de regressão. A clínica monta os dela em cima, dentro de trilhos que não consegue alargar.
+
+Todo módulo existe por um de dois motivos: a clínica não opera sem ele, ou ele alimenta a base de IA. Nenhum existe porque o concorrente tem.
+
+## Regras que valem em todo commit
+
+1. **Nenhum acesso a banco fora de `packages/tenancy`.** Uma regra de lint quebra o build.
+2. **`SET LOCAL` dentro de transação explícita, sempre.** `SET` sem `LOCAL` sob PgBouncer em modo transação vaza dado entre clínicas em silêncio.
+3. **Token primeiro, componente depois.** `.fabs-orch/design/core.css` é a fonte da verdade do visual.
+4. **Toda mensagem passa pelo guarda-corpo, inclusive as automáticas.** Sem parâmetro de bypass.
+5. **O filtro de privacidade roda antes da chamada ao modelo.** Tratamento sensível nunca entra no prompt.
+6. **Autonomia é por tipo de mensagem.** Dinheiro, resultado clínico e reclamação ficam travados para sempre.
+7. **Evento do Google nunca vira cliente nem atendimento.** Entra só como bloqueio.
+8. **Migração é online-safe**: adiciona, preenche, restringe — em três releases, nunca em uma.
+9. **O filtro de privacidade roda também na porta do acervo.** Documento subido pela clínica é caminho novo até o modelo. Classifica na entrada; nada vira recuperável antes disso.
+10. **Prompt não concede autonomia.** Autonomia é da plataforma, por tipo de mensagem. Prompt de clínica mandando "envie sem perguntar" não faz nada.
+11. **Capacidade de agente é concedida e auditada, uma a uma.** Não existe `message.send`: agente redige, o guarda-corpo decide se sai.
+12. **O agente revisor só subtrai e reordena.** Não inventa oportunidade nem mexe no valor em R$.
+
+## Ao mexer em tela
+
+- `DESIGN.md` é a autoridade visual. `PRODUCT.md` dá tom, usuários e anti-referências.
+- Canvas branco, Rausch `#ff385c` como voltagem única, raio 8/14/20/32/pílula, **uma** sombra no sistema inteiro, pesos de display em 500 e 600.
+- Gráfico usa a paleta validada em ordem fixa: `#ff385c` · `#2b6fd4` · `#00a396` · `#b57b00` · `#8b3fd4`. Nunca ciclar, nunca eixo duplo.
+- Depois de mexer em `core.css`, rode `python3 .fabs-orch/design/build.py` e **abra no browser antes de dizer que está pronto**. Três versões do mockup foram publicadas com bug porque não olhei — e depois o app inteiro, com 1441 testes verdes: `theme.css` apaga a escala padrão do Tailwind, então classe fora do vocabulário não falha, só não pinta. `pnpm lint:tokens` agora recusa, mas ele não vê layout. Abrir a tela continua sendo o único jeito.
+- **Rodar o app pede banco migrado.** `set -a; . ./.env.dev; set +a`, depois `db:bootstrap`, `db:migrate`, `db:migrate:tenants` (uma versão por vez — o guarda-corpo online-safe recusa pular), `db:seed`, `db:seed:agenda`, `db:seed:comercial`. Sem o comercial, Radar, Caixa, Estoque e Relatórios abrem vazios e não dá para distinguir o desenho certo de uma consulta quebrada.
+- **Tela nova entra pelo catálogo do trilho**, `apps/web/app/(app)/_components/shell/modelo.ts`. Rota sem entrada lá é rota que ninguém alcança clicando, que foi o que aconteceu com Caixa, Estoque e Piloto. `pnpm lint:trilho` compara o catálogo com os diretórios de rota e recusa os dois desencontros.
+
+## Ao mexer na base de IA
+
+`.fabs-orch/research/DECISOES.md`, terceira rodada, é onde a tese virou e onde os cinco
+trilhos novos estão justificados. Leia antes de mexer em `packages/core/corpus/` ou
+`packages/core/agents/`.
+
+Duas coisas que parecem detalhe e não são:
+
+- **`knowledge_chunks.privacy` é desnormalizado de propósito.** Recuperação é o caminho
+  mais quente e é onde o erro é invisível. Segurança tem que ser propriedade da linha
+  selecionada, não de uma linha que ela faz join — assim um join esquecido não vaza.
+- **A lista de termos sensíveis é uma só**, importada pelo classificador de ingestão e
+  pelo filtro de composição. Duas listas divergem, e a que diverge é sempre a que
+  ninguém está lendo.
+
+## Ao mexer no motor
+
+Leia `scripts/risco_queda.py` antes. Ele encerra uma lição que não é óbvia: a régua de "intervalo mediano entre visitas" não funciona para cliente de pacote intensivo, porque quem faz sessões em dias seguidos tem mediana de 1 a 2 dias e qualquer pausa normal vira alarme falso.
+
+São **duas réguas**, não uma: ciclo clínico (biologia do procedimento) e comportamental (a relação esfriando). Elas respondem perguntas diferentes.
+
+É também por isso que a **detecção continua determinística** mesmo depois de a base de IA
+virar a tese: agente barato erra essa armadilha, e agente caro rodando por cliente toda
+noite custa mais que a mensalidade. O agente entra depois da pontuação, sobre uma fila de
+dezenas, onde julgamento vale mais que aritmética.
+
+`tmp/spreadsheets/` tem exports reais do Belle e é o corpo de regressão. Paridade com o Python primeiro; melhoria nunca no mesmo commit.
+
+## Tom do produto
+
+Direto, adulto, sem entusiasmo de vendedor. Todo número mostra a conta. Estimativa é rotulada como estimativa. **Nunca promete resultado** — a Resolução CFM 2.336/2023 proíbe, e vale também para dado de exemplo em mockup.
+
+## O projeto anterior
+
+`PRODUCT.print.md`, `scripts/`, `output/` e `tmp/` são de outro projeto: os documentos impressos da Ludmilla. Continua vivo. Não misturar.

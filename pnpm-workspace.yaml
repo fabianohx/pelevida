@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+# O pnpm 11 bloqueia script de instalação por padrão. Estes quatro precisam
+# rodar o deles: baixam ou compilam um binário de plataforma.
+allowBuilds:
+  '@biomejs/biome': true
+  esbuild: true
+  sharp: true
+  unrs-resolver: true

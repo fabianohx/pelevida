@@ -1,0 +1,16 @@
+{
+	"name": "@pelevia/qr-worker",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"start": "tsx src/main.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@pelevia/adapters": "workspace:*",
+		"@pelevia/core": "workspace:*",
+		"@pelevia/ports": "workspace:*",
+		"@pelevia/tenancy": "workspace:*"
+	}
+}

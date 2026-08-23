@@ -1,0 +1,94 @@
+{
+	"origem": "scripts/risco_queda.py · vendas()['vale'] sobre tmp/spreadsheets/vendas_detalhado_12m_a.xlsx",
+	"gerado_por": "tools/regressao/congela-receita.py",
+	"totalCents": 101751518,
+	"receitaCents": 98622343,
+	"vendas": 897,
+	"vendasQueValem": 878,
+	"situacoes": [
+		{
+			"texto": "Plano - Aprovado ",
+			"vendas": 574,
+			"vale": true,
+			"liquidoCents": 83919947
+		},
+		{
+			"texto": "Serviço - Atendido ",
+			"vendas": 185,
+			"vale": true,
+			"liquidoCents": 8419712
+		},
+		{
+			"texto": "Produto - Fechado ",
+			"vendas": 101,
+			"vale": true,
+			"liquidoCents": 2489530
+		},
+		{
+			"texto": "Plano - Aprovado, Produto - Fechado ",
+			"vendas": 14,
+			"vale": true,
+			"liquidoCents": 3399854
+		},
+		{
+			"texto": "Serviço - Desmarcado ",
+			"vendas": 7,
+			"vale": false,
+			"liquidoCents": 266300
+		},
+		{
+			"texto": "Plano - Suspenso ",
+			"vendas": 5,
+			"vale": false,
+			"liquidoCents": 1435000
+		},
+		{
+			"texto": "Serviço - Cancelado ",
+			"vendas": 2,
+			"vale": false,
+			"liquidoCents": 392000
+		},
+		{
+			"texto": "Serviço - Confirmado ",
+			"vendas": 2,
+			"vale": true,
+			"liquidoCents": 127400
+		},
+		{
+			"texto": "Serviço - Marcado ",
+			"vendas": 2,
+			"vale": false,
+			"liquidoCents": 116875
+		},
+		{
+			"texto": "Plano - Aprovado, Plano - Suspenso ",
+			"vendas": 1,
+			"vale": false,
+			"liquidoCents": 870000
+		},
+		{
+			"texto": "Plano - Aprovado, Serviço - Atendido ",
+			"vendas": 1,
+			"vale": true,
+			"liquidoCents": 119900
+		},
+		{
+			"texto": "Serviço - Atendido, Serviço - Confirmado ",
+			"vendas": 1,
+			"vale": true,
+			"liquidoCents": 146000
+		},
+		{
+			"texto": "Serviço - Atendido, Serviço - Desmarcado ",
+			"vendas": 1,
+			"vale": false,
+			"liquidoCents": 15000
+		},
+		{
+			"texto": "Voucher - Em Aberto, Voucher - Usado ",
+			"vendas": 1,
+			"vale": false,
+			"liquidoCents": 34000
+		}
+	]
+}

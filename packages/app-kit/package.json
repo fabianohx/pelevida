@@ -1,0 +1,19 @@
+{
+	"name": "@pelevia/app-kit",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "A cola entre o Next e o resto: cookie de sessão e o portão de clínica. Compartilhada por web e pro para não haver duas autenticações.",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"types": "./src/index.ts",
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@pelevia/core": "workspace:*",
+		"@pelevia/tenancy": "workspace:*",
+		"next": "^15.5.23"
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"name": "@pelevia/ui",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Kit de componentes compartilhado entre web e pro.",
+	"exports": {
+		".": "./src/index.ts",
+		"./theme.css": "./theme.css"
+	},
+	"types": "./src/index.ts",
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"react": "^19.0.0"
+	},
+	"devDependencies": {
+		"@types/react": "^19.0.0",
+		"tailwindcss": "^4.3.3"
+	}
+}

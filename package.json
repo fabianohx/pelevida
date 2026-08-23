@@ -1,0 +1,45 @@
+{
+	"name": "pelevia",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@11.21.0",
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"dev": "turbo run dev",
+		"build": "turbo run build",
+		"typecheck": "turbo run typecheck",
+		"lint": "biome check . && pnpm lint:boundary && pnpm lint:guard && pnpm lint:receita && pnpm lint:cliente && pnpm lint:qr && pnpm lint:grafico && pnpm lint:tokens && pnpm lint:trilho",
+		"lint:fix": "biome check --write .",
+		"lint:boundary": "bash tools/ci/check-db-boundary.sh",
+		"lint:guard": "bash tools/ci/check-tenant-guard.sh",
+		"lint:receita": "python3 tools/ci/check-receita.py",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"test:integration": "vitest run --config vitest.integration.config.ts",
+		"db:up": "docker compose -f docker-compose.test.yml up -d --wait",
+		"db:down": "docker compose -f docker-compose.test.yml down -v",
+		"db:migrate": "tsx tools/migrate/src/control.ts",
+		"db:migrate:tenants": "tsx tools/migrate/src/tenants.ts",
+		"db:bootstrap": "tsx tools/seed/src/bootstrap.ts",
+		"db:seed": "tsx tools/seed/src/dev.ts",
+		"db:seed:agenda": "tsx tools/seed/src/agenda.ts",
+		"db:seed:comercial": "tsx tools/seed/src/comercial.ts",
+		"test:e2e": "pnpm --filter @pelevia/web test:e2e",
+		"lint:cliente": "python3 tools/ci/check-cliente.py",
+		"lint:qr": "bash tools/ci/check-qr-processo.sh",
+		"lint:grafico": "python3 tools/ci/check-grafico.py",
+		"lint:tokens": "python3 tools/ci/check-tokens.py",
+		"lint:trilho": "python3 tools/ci/check-trilho.py"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.5.9",
+		"@types/node": "^22.15.0",
+		"tsx": "^4.23.12",
+		"turbo": "^2.10.11",
+		"typescript": "^5.9.3",
+		"vitest": "^4.1.11",
+		"xlsx": "^0.18.5"
+	}
+}

@@ -1,0 +1,227 @@
+import type { AgentRunInput, AgentRunResult, LlmProvider, UsoDoModelo } from "@pelevia/ports";
+import { avaliarChamada, type Capability, ferramentasDe, type Proveniencia } from "./capability";
+
+/**
+ * Uma execução de agente: monta, chama, confere cada ferramenta, grava, para no
+ * teto.
+ *
+ * O teto de token é **parada**, não métrica. Um agente que passa do orçamento
+ * aborta e registra o que gastou; truncar em silêncio produziria uma resposta
+ * pela metade que parece inteira.
+ */
+
+/**
+ * O teto de tokens de um agente novo, por execução.
+ *
+ * Cinquenta mil é o suficiente para um revisor ler uma fila de dezenas e
+ * escrever um veredicto, e pouco o bastante para um prompt em laço não
+ * consumir a margem de um mês numa noite. A clínica não escolhe este número:
+ * decisão 14 é preço único, e teto que a clínica levanta é margem que a
+ * plataforma perde sem saber.
+ */
+export const TETO_DE_TOKENS_PADRAO = 50_000;
+
+export interface AgenteEmExecucao {
+	id: string;
+	proveniencia: Proveniencia;
+	nome: string;
+	/** Soma ao prompt-mestre. */
+	prompt: string;
+	model: string;
+	/** Teto por execução. */
+	tokenBudget: number;
+	capacidades: readonly string[];
+}
+
+export interface ChamadaRegistrada {
+	capability: string;
+	args: unknown;
+	permitted: boolean;
+	outcome: string;
+}
+
+export interface PortasDoRuntime {
+	llm: LlmProvider;
+	/** Executa uma capacidade já autorizada. */
+	executarFerramenta(capability: Capability, args: unknown): Promise<unknown>;
+	/** Persiste a execução. Chamado uma vez, no fim, com ou sem erro. */
+	registrarExecucao(dados: RegistroDeExecucao): Promise<void>;
+	/**
+	 * Quanto esta clínica já gastou no mês, em milicentavos.
+	 *
+	 * O teto mensal por clínica é imposto aqui, e não desenhado num painel:
+	 * decisão 14 é preço fixo, e trabalho de agente é custo variável.
+	 */
+	gastoDoMes(): Promise<number>;
+	tetoMensalMillicents(): number;
+}
+
+export interface RegistroDeExecucao {
+	agentId: string;
+	outcome: "ok" | "budget_exceeded" | "error" | "blocked";
+	uso: UsoDoModelo;
+	chamadas: ChamadaRegistrada[];
+	detalhe: Record<string, unknown>;
+}
+
+export interface ResultadoDaExecucao {
+	outcome: RegistroDeExecucao["outcome"];
+	texto: string;
+	chamadas: ChamadaRegistrada[];
+	uso: UsoDoModelo;
+	/** Em português. É o que a tela de execuções mostra. */
+	motivo: string;
+}
+
+const MILLICENTS_POR_CENT = 1000;
+
+/** Quantas idas e voltas ao modelo antes de desistir. */
+const MAX_TURNOS = 6;
+
+export async function executarAgente(
+	agente: AgenteEmExecucao,
+	system: string,
+	pedido: string,
+	portas: PortasDoRuntime,
+): Promise<ResultadoDaExecucao> {
+	const uso: UsoDoModelo = {
+		tokensIn: 0,
+		tokensOut: 0,
+		tokensCacheRead: 0,
+		tokensCacheWrite: 0,
+		costCents: 0,
+		model: agente.model,
+	};
+	const chamadas: ChamadaRegistrada[] = [];
+
+	/**
+	 * O teto mensal é conferido **antes** de gastar o primeiro token. Conferir
+	 * depois transformaria o teto num relatório.
+	 */
+	const gasto = await portas.gastoDoMes();
+	if (gasto >= portas.tetoMensalMillicents()) {
+		const motivo =
+			"O limite mensal de uso de IA desta clínica foi atingido. " +
+			"Os agentes voltam a rodar no início do próximo mês.";
+		await portas.registrarExecucao({
+			agentId: agente.id,
+			outcome: "blocked",
+			uso,
+			chamadas,
+			detalhe: { gastoDoMes: gasto },
+		});
+		return { outcome: "blocked", texto: "", chamadas, uso, motivo };
+	}
+
+	const ferramentas = ferramentasDe(agente.proveniencia, agente.capacidades).map((f) => ({
+		name: f.name as string,
+		description: f.description,
+		inputSchema: { type: "object", properties: {} } as Record<string, unknown>,
+	}));
+
+	const mensagens: AgentRunInput["messages"] = [{ role: "user", content: pedido }];
+	let ultimo: AgentRunResult | null = null;
+
+	for (let turno = 0; turno < MAX_TURNOS; turno++) {
+		const restante = agente.tokenBudget - (uso.tokensIn + uso.tokensOut);
+		if (restante <= 0) break;
+
+		const r = await portas.llm.run({
+			system,
+			messages: mensagens,
+			tools: ferramentas,
+			maxTokens: Math.min(restante, 4096),
+			model: agente.model,
+		});
+		ultimo = r;
+
+		uso.tokensIn += r.uso.tokensIn;
+		uso.tokensOut += r.uso.tokensOut;
+		uso.tokensCacheRead += r.uso.tokensCacheRead;
+		uso.tokensCacheWrite += r.uso.tokensCacheWrite;
+		uso.costCents += r.uso.costCents;
+
+		if (r.stopReason === "error") {
+			const motivo = "O modelo não respondeu. Nada foi enviado e nada mudou.";
+			await portas.registrarExecucao({
+				agentId: agente.id,
+				outcome: "error",
+				uso,
+				chamadas,
+				detalhe: { erro: r.erro },
+			});
+			return { outcome: "error", texto: "", chamadas, uso, motivo };
+		}
+
+		if (r.stopReason === "budget" || uso.tokensIn + uso.tokensOut >= agente.tokenBudget) {
+			return finalizarPorTeto(agente, uso, chamadas, portas);
+		}
+
+		if (r.stopReason === "end" || r.toolCalls.length === 0) break;
+
+		// Cada chamada é conferida antes de executar, e registrada dos dois jeitos.
+		const respostas: string[] = [];
+		for (const c of r.toolCalls) {
+			const veredicto = avaliarChamada(agente.proveniencia, agente.capacidades, c.capability);
+
+			if (!veredicto.permitted) {
+				chamadas.push({
+					capability: c.capability,
+					args: c.args,
+					permitted: false,
+					outcome: veredicto.motivo,
+				});
+				respostas.push(`${c.capability}: recusado. ${veredicto.motivo}`);
+				continue;
+			}
+
+			try {
+				const saida = await portas.executarFerramenta(c.capability as Capability, c.args);
+				chamadas.push({ capability: c.capability, args: c.args, permitted: true, outcome: "ok" });
+				respostas.push(`${c.capability}: ${JSON.stringify(saida)}`);
+			} catch (e) {
+				const msg = e instanceof Error ? e.message : String(e);
+				chamadas.push({ capability: c.capability, args: c.args, permitted: true, outcome: msg });
+				respostas.push(`${c.capability}: falhou. ${msg}`);
+			}
+		}
+
+		mensagens.push({ role: "assistant", content: r.text || "(chamou ferramenta)" });
+		mensagens.push({ role: "user", content: respostas.join("\n") });
+	}
+
+	const texto = ultimo?.text ?? "";
+	await portas.registrarExecucao({
+		agentId: agente.id,
+		outcome: "ok",
+		uso,
+		chamadas,
+		detalhe: { turnos: mensagens.length },
+	});
+	return { outcome: "ok", texto, chamadas, uso, motivo: "Execução concluída." };
+}
+
+async function finalizarPorTeto(
+	agente: AgenteEmExecucao,
+	uso: UsoDoModelo,
+	chamadas: ChamadaRegistrada[],
+	portas: PortasDoRuntime,
+): Promise<ResultadoDaExecucao> {
+	const motivo =
+		`O agente "${agente.nome}" atingiu o limite de trabalho por execução e parou. ` +
+		"Nada pela metade foi aproveitado.";
+	await portas.registrarExecucao({
+		agentId: agente.id,
+		outcome: "budget_exceeded",
+		uso,
+		chamadas,
+		detalhe: { tokenBudget: agente.tokenBudget },
+	});
+	// Texto vazio de propósito: resposta parcial é pior que resposta nenhuma,
+	// porque passa por completa.
+	return { outcome: "budget_exceeded", texto: "", chamadas, uso, motivo };
+}
+
+export function centsParaMillicents(c: number): number {
+	return Math.round(c * MILLICENTS_POR_CENT);
+}

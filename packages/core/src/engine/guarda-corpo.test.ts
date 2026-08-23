@@ -1,0 +1,259 @@
+import { describe, expect, it } from "vitest";
+import {
+	type Autonomia,
+	avaliarMensagem,
+	type CodigoDaRegra,
+	type ContextoDaMensagem,
+	HORAS_ENTRE_MENSAGENS,
+	horaLocal,
+	MAX_CHARS,
+	QUANTIDADE_DE_REGRAS,
+	SEMPRE_MANUAL,
+} from "./guarda-corpo";
+
+/** 14h em São Paulo. */
+const MEIO_DIA = new Date("2026-09-01T17:00:00Z");
+
+const ctx = (over: Partial<ContextoDaMensagem> = {}): ContextoDaMensagem => ({
+	especie: "lapsed",
+	corpo: "Oi Ana, faz um tempo que você não aparece. Quer que eu reserve um horário?",
+	autonomia: "approve",
+	quando: MEIO_DIA,
+	fusoDaClinica: "America/Sao_Paulo",
+	optedOut: false,
+	consentiuContato: true,
+	horasDesdeAUltima: null,
+	temImagemAnexada: false,
+	...over,
+});
+
+function regra(c: ContextoDaMensagem, codigo: CodigoDaRegra) {
+	return avaliarMensagem(c).regras.find((r) => r.regra === codigo);
+}
+
+describe("cada regra, sozinha", () => {
+	it("mensagem normal passa por todas", () => {
+		const v = avaliarMensagem(ctx());
+		expect(v.veredicto).toBe("pass");
+		expect(v.problemas).toEqual([]);
+	});
+
+	it("opt-out bloqueia mesmo com tudo o mais em ordem", () => {
+		/** É a única regra que nenhuma outra compensa. */
+		const v = avaliarMensagem(ctx({ optedOut: true }));
+		expect(v.veredicto).toBe("block");
+		expect(regra(ctx({ optedOut: true }), "opted_out")?.veredicto).toBe("block");
+	});
+
+	it("sem consentimento bloqueia", () => {
+		expect(avaliarMensagem(ctx({ consentiuContato: false })).veredicto).toBe("block");
+	});
+
+	it("corpo vazio bloqueia", () => {
+		expect(regra(ctx({ corpo: "   " }), "empty_body")?.veredicto).toBe("block");
+	});
+
+	it("promessa de resultado bloqueia", () => {
+		for (const t of [
+			"Garantimos o resultado.",
+			"Resultado garantido em 30 dias.",
+			"100% de eficácia.",
+			"Você vai ficar perfeita.",
+			"Elimina de vez as manchas.",
+			"Nunca mais vai precisar.",
+		]) {
+			expect(regra(ctx({ corpo: t }), "no_promised_result")?.veredicto).toBe("block");
+		}
+	});
+
+	it("a regra da promessa é abrangente demais de propósito", () => {
+		/**
+		 * Bloqueio falso custa uma mensagem adiada; passagem falsa custa uma
+		 * representação no conselho. A assimetria justifica pegar demais.
+		 */
+		expect(
+			regra(ctx({ corpo: "Te asseguro que vamos cuidar bem de você." }), "no_promised_result")
+				?.veredicto,
+		).toBe("block");
+	});
+
+	it("texto clínico honesto passa", () => {
+		const t = "Podem ocorrer edema e hematoma nos primeiros dias. Quer marcar a avaliação?";
+		expect(regra(ctx({ corpo: t }), "no_promised_result")?.veredicto).toBe("pass");
+	});
+
+	it("preço bloqueia", () => {
+		for (const t of ["Só R$ 199 hoje", "por apenas 3 reais", "desconto de 40 no pacote"]) {
+			expect(regra(ctx({ corpo: t }), "no_price_claim")?.veredicto).toBe("block");
+		}
+	});
+
+	it("dado pessoal no corpo bloqueia", () => {
+		expect(
+			regra(ctx({ corpo: "Confirma o CPF 123.456.789-00?" }), "no_personal_data")?.veredicto,
+		).toBe("block");
+	});
+
+	it("tratamento sensível no corpo bloqueia", () => {
+		expect(
+			regra(ctx({ corpo: "Sua semaglutida está acabando?" }), "sensitive_topic")?.veredicto,
+		).toBe("block");
+	});
+
+	it("mensagem longa demais bloqueia", () => {
+		expect(regra(ctx({ corpo: "a".repeat(MAX_CHARS + 1) }), "too_long")?.veredicto).toBe("block");
+	});
+
+	it("mensagem recente demais bloqueia", () => {
+		/** Duas em menos de um dia é insistência, não lembrete. */
+		expect(
+			regra(ctx({ horasDesdeAUltima: HORAS_ENTRE_MENSAGENS - 1 }), "duplicate_recent")?.veredicto,
+		).toBe("block");
+		expect(
+			regra(ctx({ horasDesdeAUltima: HORAS_ENTRE_MENSAGENS }), "duplicate_recent")?.veredicto,
+		).toBe("pass");
+	});
+
+	it("foto de antes e depois em promoção bloqueia", () => {
+		expect(
+			regra(ctx({ temImagemAnexada: true, especie: "lapsed" }), "no_before_after_commercial")
+				?.veredicto,
+		).toBe("block");
+	});
+
+	it("foto no acompanhamento pós-procedimento é permitida", () => {
+		expect(
+			regra(
+				ctx({ temImagemAnexada: true, especie: "post_procedure" }),
+				"no_before_after_commercial",
+			)?.veredicto,
+		).toBe("pass");
+	});
+});
+
+describe("horário de silêncio", () => {
+	/** 21:01 em São Paulo é 00:01Z do dia seguinte. */
+	const vinteEUmaEUm = new Date("2026-09-02T00:01:00Z");
+
+	it("21:01 adia", () => {
+		const v = avaliarMensagem(ctx({ quando: vinteEUmaEUm }));
+		expect(v.veredicto).toBe("defer");
+	});
+
+	it("20:59 ainda passa", () => {
+		const v = avaliarMensagem(ctx({ quando: new Date("2026-09-01T23:59:00Z") }));
+		expect(v.veredicto).toBe("pass");
+	});
+
+	it("7h ainda é cedo; 8h já vale", () => {
+		expect(avaliarMensagem(ctx({ quando: new Date("2026-09-01T10:00:00Z") })).veredicto).toBe(
+			"defer",
+		);
+		expect(avaliarMensagem(ctx({ quando: new Date("2026-09-01T11:00:00Z") })).veredicto).toBe(
+			"pass",
+		);
+	});
+
+	it("adia, não bloqueia: a mensagem é boa, o horário é que não", () => {
+		expect(avaliarMensagem(ctx({ quando: vinteEUmaEUm })).veredicto).not.toBe("block");
+	});
+
+	it("a hora vem do fuso, não de deslocamento fixo", () => {
+		/**
+		 * O Brasil já teve horário de verão e pode ter de novo. Um `-3` cravado
+		 * erra três semanas por ano sem avisar.
+		 */
+		const instante = new Date("2026-01-15T23:30:00Z");
+		expect(horaLocal(instante, "America/Sao_Paulo")).toBe(20);
+		expect(horaLocal(instante, "America/Manaus")).toBe(19);
+	});
+});
+
+describe("dinheiro precisa de gente", () => {
+	it("crédito parado com autonomia automática vira Radar", () => {
+		/** A mensagem é boa; o que não pode é sair sozinha. */
+		const v = avaliarMensagem(ctx({ especie: "idle_credit", autonomia: "auto" }));
+		expect(v.veredicto).toBe("reroute");
+		expect(v.motivo).toMatch(/não sai sozinha/);
+	});
+
+	it("plano vencendo com automática também", () => {
+		expect(avaliarMensagem(ctx({ especie: "plan_expiring", autonomia: "auto" })).veredicto).toBe(
+			"reroute",
+		);
+	});
+
+	it("com aprovação humana, passa normalmente", () => {
+		for (const a of ["manual", "approve"] as Autonomia[]) {
+			expect(avaliarMensagem(ctx({ especie: "idle_credit", autonomia: a })).veredicto).toBe("pass");
+		}
+	});
+
+	it("espécie que não é dinheiro sai sozinha", () => {
+		expect(avaliarMensagem(ctx({ especie: "lapsed", autonomia: "auto" })).veredicto).toBe("pass");
+	});
+
+	it("a lista de sempre-manual não está vazia", () => {
+		expect(SEMPRE_MANUAL.length).toBeGreaterThan(0);
+	});
+});
+
+describe("o veredicto e a auditoria", () => {
+	it("toda regra é registrada, passe ou não", () => {
+		/** Um log que para no primeiro erro esconde os outros três. */
+		const v = avaliarMensagem(ctx({ optedOut: true, corpo: "Garantido!" }));
+		expect(v.regras).toHaveLength(QUANTIDADE_DE_REGRAS);
+		expect(v.problemas.length).toBeGreaterThan(1);
+	});
+
+	it("são doze regras", () => {
+		/** Regra nova entra com teste, ou este número denuncia. */
+		expect(QUANTIDADE_DE_REGRAS).toBe(12);
+	});
+
+	it("bloqueio ganha de redirecionamento, que ganha de adiamento", () => {
+		const v = avaliarMensagem(
+			ctx({
+				especie: "idle_credit",
+				autonomia: "auto",
+				quando: new Date("2026-09-02T00:30:00Z"),
+				corpo: "Garantimos o resultado.",
+			}),
+		);
+		expect(v.veredicto).toBe("block");
+	});
+
+	it("redirecionamento ganha de adiamento", () => {
+		const v = avaliarMensagem(
+			ctx({
+				especie: "idle_credit",
+				autonomia: "auto",
+				quando: new Date("2026-09-02T00:30:00Z"),
+			}),
+		);
+		expect(v.veredicto).toBe("reroute");
+	});
+
+	it("o motivo é para a clínica ler, sem jargão", () => {
+		const v = avaliarMensagem(ctx({ corpo: "100% garantido" }));
+		expect(v.motivo).not.toMatch(/regex|regra \d|null|undefined/i);
+	});
+});
+
+describe("não existe bypass", () => {
+	it("o contexto não tem campo para pular o guarda-corpo", () => {
+		/**
+		 * Não é que seja difícil de usar: é que não existe, e por isso não pode
+		 * ser passado por engano numa refatoração às onze da noite.
+		 */
+		const campos = Object.keys(ctx());
+		for (const proibido of ["bypass", "skip", "force", "ignorar", "semGuardaCorpo"]) {
+			expect(campos).not.toContain(proibido);
+		}
+	});
+
+	it("autonomia automática não pula regra nenhuma", () => {
+		const v = avaliarMensagem(ctx({ autonomia: "auto", optedOut: true }));
+		expect(v.veredicto).toBe("block");
+	});
+});
