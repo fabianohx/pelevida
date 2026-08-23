@@ -48,8 +48,14 @@ pnpm test:integration
 pnpm db:migrate          # banco de controle
 pnpm db:migrate:tenants  # fan-out pela frota, retomável
 pnpm db:bootstrap        # cria os bancos de desenvolvimento
-pnpm db:seed             # uma clínica e um login para desenvolver
+pnpm db:seed             # uma clínica, um login e o motor de IA padrão
 pnpm db:seed:agenda      # um dia de agenda para conferir a tela
+
+# O worker do acervo: pega fonte em `pending` e leva até `indexed`.
+# Processo separado porque ingerir é lento (rede, corte, vetorização) e
+# não pode acontecer dentro do ciclo de request.
+pnpm --filter @pelevia/acervo start            # laço, acorda a cada 10s
+pnpm --filter @pelevia/acervo start --uma-vez  # uma rodada e sai
 
 # O desenvolvimento usa `pelevia_control_dev`, separado do banco de controle dos
 # testes de integração — eles derrubam o schema do deles.
@@ -77,6 +83,22 @@ simplesmente não existem aqui. `/design` mostra os 60 tokens resolvendo.
 
 Playwright está configurado mas fora do CI. Antes do primeiro `pnpm test:e2e`:
 `pnpm exec playwright install`.
+
+**Fornecedor de IA** (decidido em 2026-08-23, ver `DECISOES.md`):
+
+| Variável | Para quê |
+|---|---|
+| `EMBEDDING_BASE_URL` · `EMBEDDING_MODEL` · `PELEVIA_SECRET_EMBEDDING` | OpenAI `text-embedding-3-small`. Escolha de **plataforma** |
+| `LLM_ENGINE_PADRAO` | Qual linha de `llm_engines` atende quem tem `tenants.llm_engine_id` nulo |
+| `PELEVIA_SECRET_ANTHROPIC` | Chave do `secret_ref` do motor de chat |
+
+O motor de chat é **por clínica e escolhido pela plataforma**: catálogo em
+`llm_engines`, ponteiro em `tenants.llm_engine_id`, nulo caindo no padrão. Não
+existe tela — a decisão 14 é preço único, e botão que gasta dinheiro da
+plataforma não fica na mão de quem não paga a conta.
+
+A dimensão do embedding **não** é variável de ambiente. 1536 está no tipo e na
+coluna; trocar de modelo é migração de schema mais reprocessamento do acervo.
 
 ---
 

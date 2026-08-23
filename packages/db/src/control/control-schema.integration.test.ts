@@ -52,6 +52,24 @@ const ESPERADO: Record<string, string[]> = {
 		"status",
 	],
 	external_refs: ["external_id", "provider", "tenant_id"],
+	/**
+	 * Catálogo de motor de IA. Configuração de plataforma, não dado de clínica:
+	 * a linha diz qual modelo e a que preço de tabela, e nenhuma clínica é
+	 * identificável a partir dela. Quem aponta é `tenants.llm_engine_id`.
+	 */
+	llm_engines: [
+		"base_url",
+		"created_at",
+		"id",
+		"kind",
+		"model",
+		"price_cache_read",
+		"price_cache_write",
+		"price_in",
+		"price_out",
+		"secret_ref",
+		"status",
+	],
 	migration_runs: [
 		"datasource_id",
 		"error",
@@ -70,6 +88,7 @@ const ESPERADO: Record<string, string[]> = {
 		"datasource_id",
 		"id",
 		"last_swept_at",
+		"llm_engine_id",
 		"location_version",
 		"moving_to",
 		"name",
@@ -90,6 +109,29 @@ const ESPERADO: Record<string, string[]> = {
 	user_tenant_access: ["role", "tenant_id", "user_id"],
 	users: ["created_at", "email", "id", "name", "password_hash"],
 };
+
+/**
+ * A única isenção do padrão de "dinheiro", nomeada uma a uma.
+ *
+ * O padrão existe para impedir **dinheiro de clínica** — venda, pagamento,
+ * fatura — de vazar para o banco de controle. Estes quatro são preço de tabela
+ * do fornecedor de IA, em dólares por milhão de tokens: são o mesmo número para
+ * toda a frota e não identificam clínica nenhuma.
+ *
+ * Isenção qualificada por tabela de propósito. `tenants.price_qualquer_coisa`
+ * continua sendo recusado, que é exatamente o caso que o padrão foi escrito
+ * para pegar.
+ *
+ * O preço mora no banco, e não numa tabela em código, pelo motivo registrado em
+ * `packages/adapters/src/anthropic/llm.ts`: preço muda, e tabela desatualizada
+ * não quebra nada — só faz o relatório de custo mentir.
+ */
+const DINHEIRO_DE_PLATAFORMA = new Set([
+	"llm_engines.price_in",
+	"llm_engines.price_out",
+	"llm_engines.price_cache_read",
+	"llm_engines.price_cache_write",
+]);
 
 async function colunas(): Promise<Record<string, string[]>> {
 	const linhas = await sql<{ table_name: string; column_name: string }>`
@@ -131,9 +173,31 @@ describe("o banco de controle não guarda dado de clínica", () => {
 		const inventario = await colunas();
 		const achados: string[] = [];
 		for (const [tabela, cols] of Object.entries(inventario)) {
-			for (const col of cols) if (padrao.test(col)) achados.push(`${tabela}.${col}`);
+			for (const col of cols) {
+				const qualificada = `${tabela}.${col}`;
+				if (padrao.test(col) && !DINHEIRO_DE_PLATAFORMA.has(qualificada)) {
+					achados.push(qualificada);
+				}
+			}
 		}
 		expect(achados).toEqual([]);
+	});
+
+	/**
+	 * A exceção tem que continuar sendo exatamente estas quatro.
+	 *
+	 * Sem este teste, a isenção viraria uma porta: bastaria alguém acrescentar
+	 * `price_da_sessao` em `llm_engines` — ou uma coluna de dinheiro em qualquer
+	 * tabela cujo nome alguém adicionasse ao conjunto — para dinheiro de clínica
+	 * entrar no banco de controle pela brecha aberta aqui.
+	 */
+	it("a isenção de dinheiro cobre só o preço de tabela do fornecedor", async () => {
+		expect([...DINHEIRO_DE_PLATAFORMA].sort()).toEqual([
+			"llm_engines.price_cache_read",
+			"llm_engines.price_cache_write",
+			"llm_engines.price_in",
+			"llm_engines.price_out",
+		]);
 	});
 
 	it("credencial de datasource é referência, não senha", async () => {

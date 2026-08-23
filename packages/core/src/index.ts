@@ -367,6 +367,10 @@ export {
 	type PrivacyClass as CorpusPrivacyClass,
 } from "./corpus/classify";
 export {
+	CLASSES_DE_PRIVACIDADE,
+	type ClassePrivacidade,
+	ESTADOS_DE_INGESTAO,
+	ESTADOS_EM_ANDAMENTO,
 	type EstadoIngestao,
 	type FonteParaIngerir,
 	ingerir,

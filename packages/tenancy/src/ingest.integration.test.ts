@@ -3,6 +3,7 @@ import { Kysely, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { controlMigrator } from "../../db/src/control/migrations";
+import { criarFonte, fontesNaFila, marcarParaReindexar } from "./base-repo";
 import { portasDeIngestao, trechosParaReprocessar } from "./corpus-repo";
 import { portaDeBusca } from "./corpus-search";
 import { ensureTemplate, provisionTenant } from "./provision";
@@ -416,5 +417,99 @@ describe("o vetor e o modelo que o produziu", () => {
 
 		expect(await naClinica((tx) => trechosParaReprocessar(tx, "modelo-novo"))).toBe(2);
 		expect(await naClinica((tx) => trechosParaReprocessar(tx, "modelo-velho"))).toBe(1);
+	});
+});
+
+/**
+ * A fila: cadastrar, pegar para trabalhar, reenfileirar.
+ *
+ * É o pedaço que faltava entre a tela e o worker. Antes disto, a Base de IA
+ * sabia listar e marcar "ler de novo"; nada nunca lia, e o "ler de novo"
+ * comparava com um estado que não existe no enum.
+ */
+describe("a fila do acervo", () => {
+	it("fonte nova nasce pending e não classificada", async () => {
+		const id = await naClinica((tx) =>
+			criarFonte(tx, { especie: "link", titulo: "Protocolo", localizador: "https://x.br/p" }),
+		);
+
+		const e = await estadoDa(id);
+		expect(e?.state).toBe("pending");
+		expect(e?.privacy).toBe("unclassified");
+	});
+
+	/**
+	 * O `check` do banco é a trava de verdade da regra 9. Nenhum caminho de
+	 * código pode marcar `indexed` sem classificar, e o teste prova que nem SQL
+	 * cru consegue.
+	 */
+	it("o banco recusa indexed sem classificação, mesmo por SQL cru", async () => {
+		const id = await naClinica((tx) =>
+			criarFonte(tx, { especie: "prompt", titulo: "T", corpo: "x" }),
+		);
+
+		await expect(
+			naClinica((tx) =>
+				sql`update knowledge_sources set state = 'indexed' where id = ${id}`.execute(tx),
+			),
+		).rejects.toThrow(/ks_indexed_exige_classificacao/);
+	});
+
+	it("a fila devolve só o que está pending, mais antigo primeiro", async () => {
+		const a = await naClinica((tx) =>
+			criarFonte(tx, { especie: "prompt", titulo: "A", corpo: "1" }),
+		);
+		const b = await naClinica((tx) =>
+			criarFonte(tx, { especie: "prompt", titulo: "B", corpo: "2" }),
+		);
+		await naClinica((tx) =>
+			sql`update knowledge_sources set state = 'failed' where id = ${b}`.execute(tx),
+		);
+
+		const fila = await naClinica((tx) => fontesNaFila(tx, 10));
+		expect(fila.map((f) => f.id)).toEqual([a]);
+	});
+
+	it("respeita o limite do lote, para uma clínica não segurar a vez das outras", async () => {
+		for (const n of ["A", "B", "C"]) {
+			await naClinica((tx) => criarFonte(tx, { especie: "prompt", titulo: n, corpo: n }));
+		}
+		expect(await naClinica((tx) => fontesNaFila(tx, 2))).toHaveLength(2);
+	});
+
+	/**
+	 * O `where` comparava com `'indexing'`, que não existe no enum — Postgres
+	 * respondia `invalid input value for enum ingest_state` e o botão "Ler de
+	 * novo" dava 500 desde o dia em que foi escrito. Nenhum teste chamava esta
+	 * função; os que existiam escreviam SQL cru com os nomes certos.
+	 */
+	it("reenfileira uma fonte já indexada", async () => {
+		const id = await naClinica((tx) =>
+			criarFonte(tx, { especie: "prompt", titulo: "T", corpo: "oi" }),
+		);
+		await naClinica((tx) =>
+			ingerir(
+				{ id, kind: "prompt", title: "T", locator: null, body: "oi" },
+				portasDeIngestao(tx, { buscar: async () => ({ texto: "", bytes: 0 }) }),
+			),
+		);
+		expect((await estadoDa(id))?.state).toBe("indexed");
+
+		expect(await naClinica((tx) => marcarParaReindexar(tx, id))).toBe(true);
+		expect((await estadoDa(id))?.state).toBe("pending");
+	});
+
+	it.each(["fetching", "classified"])("recusa reenfileirar quem está em %s", async (estado) => {
+		const id = await naClinica((tx) =>
+			criarFonte(tx, { especie: "prompt", titulo: "T", corpo: "x" }),
+		);
+		await naClinica((tx) =>
+			sql`update knowledge_sources set state = ${estado}::ingest_state where id = ${id}`.execute(
+				tx,
+			),
+		);
+
+		expect(await naClinica((tx) => marcarParaReindexar(tx, id))).toBe(false);
+		expect((await estadoDa(id))?.state).toBe(estado);
 	});
 });

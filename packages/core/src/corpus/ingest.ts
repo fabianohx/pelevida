@@ -20,13 +20,46 @@ import { type Classificacao, classificar, deveQuarentenar } from "./classify";
  * ser testada sem infraestrutura e sem violar a regra 1.
  */
 
-export type EstadoIngestao =
-	| "pending"
-	| "fetching"
-	| "classified"
-	| "indexed"
-	| "quarantined"
-	| "failed";
+/**
+ * Os estados, como lista antes de virar tipo.
+ *
+ * Lista e não união escrita à mão porque o enum `ingest_state` no Postgres tem
+ * que dizer exatamente isto, e uma união de tipo não pode ser comparada com o
+ * banco em tempo de execução. Com a lista, `corpus.integration.test.ts` compara
+ * as duas e a divergência fica vermelha.
+ *
+ * Isso não é hipotético: a tela vivia com `"indexing" | "ready"`, que nunca
+ * existiram no banco. O `Record<Estado, string>` dava a impressão de exaustivo
+ * enquanto o rótulo saía vazio para todo estado real.
+ */
+export const ESTADOS_DE_INGESTAO = [
+	"pending",
+	"fetching",
+	"classified",
+	"indexed",
+	"quarantined",
+	"failed",
+] as const;
+
+export type EstadoIngestao = (typeof ESTADOS_DE_INGESTAO)[number];
+
+/**
+ * Os estados em que o worker já está com a fonte na mão.
+ *
+ * Uma lista, e uma só, porque tem dois leitores que precisam concordar: a tela,
+ * que desabilita o botão de reler, e o repositório, que recusa reenfileirar.
+ * Divergindo, o botão fica clicável e a segunda leitura atropela a primeira no
+ * meio da troca de trechos.
+ */
+export const ESTADOS_EM_ANDAMENTO = [
+	"fetching",
+	"classified",
+] as const satisfies readonly EstadoIngestao[];
+
+/** Idem, e pelo mesmo motivo: `privacy_class` no banco tem que ser isto. */
+export const CLASSES_DE_PRIVACIDADE = ["public", "sensitive", "unclassified"] as const;
+
+export type ClassePrivacidade = (typeof CLASSES_DE_PRIVACIDADE)[number];
 
 export interface FonteParaIngerir {
 	id: string;

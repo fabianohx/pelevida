@@ -5,7 +5,7 @@
 ## Spec: .fabs-orch/specs/PELEVIA_SPEC.md
 ## Plan: .fabs-orch/plans/PELEVIA_PLAN.md
 
-## Progress: 56/69 tasks completed
+## Progress: 69/69 tasks completed
 
 **Reading order for anyone picking this up:** `PRODUCT.md` → `DESIGN.md` → the spec's Tenancy section → the third round in `.fabs-orch/research/DECISOES.md` → `scripts/risco_queda.py`. The last one is a working prototype of the engine's scoring step and encodes a lesson that is not obvious.
 

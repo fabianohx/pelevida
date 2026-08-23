@@ -2,7 +2,8 @@ import type { ControlDatabase } from "@pelevia/db";
 import { Kysely, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
 import { controlDb } from "./control";
-import { DatasourceUnavailableError, SecretNotFoundError } from "./errors";
+import { DatasourceUnavailableError } from "./errors";
+import { resolverSegredo, type SecretResolver } from "./segredo";
 
 /**
  * Um pool por datasource, com disjuntor por datasource.
@@ -32,19 +33,7 @@ interface Registro {
 
 const registros = new Map<string, Registro>();
 
-export type SecretResolver = (secretRef: string) => Promise<string> | string;
-
-/**
- * A senha nunca sai do Postgres — `datasources.secret_ref` é só a chave.
- * O padrão lê do ambiente para desenvolvimento e CI; em produção isto aponta
- * para o gerenciador de segredo.
- */
-const resolverPadrao: SecretResolver = (ref) => {
-	const chave = `PELEVIA_SECRET_${ref.replace(/[^A-Za-z0-9]/g, "_").toUpperCase()}`;
-	const valor = process.env[chave];
-	if (!valor) throw new SecretNotFoundError(ref);
-	return valor;
-};
+export type { SecretResolver };
 
 export interface PoolDeps {
 	control?: Kysely<ControlDatabase>;
@@ -66,7 +55,7 @@ async function abrirRegistro(datasourceId: string, deps: PoolDeps): Promise<Regi
 	if (ds.status === "offline")
 		throw new DatasourceUnavailableError(datasourceId, "marcado offline");
 
-	const senha = await (deps.resolveSecret ?? resolverPadrao)(ds.secret_ref);
+	const senha = await (deps.resolveSecret ?? resolverSegredo)(ds.secret_ref);
 	const url = `postgres://${senha}@${ds.host}:${ds.port}/${ds.database}`;
 
 	const pool =

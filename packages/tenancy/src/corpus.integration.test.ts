@@ -1,3 +1,4 @@
+import { CLASSES_DE_PRIVACIDADE, ESTADOS_DE_INGESTAO } from "@pelevia/core";
 import { Kysely, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -119,6 +120,42 @@ const criarFonte = (schema: string, over: Record<string, unknown> = {}) => {
 		`.execute(tx),
 	);
 };
+
+/**
+ * O vocabulário do banco e o do código são o mesmo, ou o build quebra.
+ *
+ * Este teste nasceu de um bug real: a tela declarava
+ * `EstadoDaFonte = "pending" | "indexing" | "ready" | ...` e montava um
+ * `Record<EstadoDaFonte, string>` sobre ele. Nem `indexing` nem `ready` jamais
+ * existiram no enum. O `Record` parecia exaustivo — ele é exaustivo **sobre a
+ * união errada** — e o resultado era rótulo vazio para toda fonte de fato
+ * indexada. Não apareceu em teste nenhum porque nada nunca tirou uma fonte de
+ * `pending`.
+ *
+ * A lição é que `Record<Uniao, T>` só protege quando a união é verdadeira. Aqui
+ * a verdade mora no `pg_enum`, então é contra ele que se compara.
+ */
+describe("o enum do banco e a lista do código dizem a mesma coisa", () => {
+	const rotulos = async (enumType: string): Promise<string[]> => {
+		const { rows } = await sql<{ enumlabel: string }>`
+			select e.enumlabel
+			from pg_enum e
+			join pg_type t on t.oid = e.enumtypid
+			join pg_namespace n on n.oid = t.typnamespace
+			where t.typname = ${enumType} and n.nspname = ${a}
+			order by e.enumlabel
+		`.execute(shard);
+		return rows.map((r) => r.enumlabel);
+	};
+
+	it("ingest_state é exatamente ESTADOS_DE_INGESTAO", async () => {
+		expect(await rotulos("ingest_state")).toEqual([...ESTADOS_DE_INGESTAO].sort());
+	});
+
+	it("privacy_class é exatamente CLASSES_DE_PRIVACIDADE", async () => {
+		expect(await rotulos("privacy_class")).toEqual([...CLASSES_DE_PRIVACIDADE].sort());
+	});
+});
 
 describe("o acervo é da clínica, não da plataforma", () => {
 	it("cada clínica tem as próprias tabelas, e nenhuma é compartilhada", async () => {

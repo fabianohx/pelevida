@@ -49,6 +49,24 @@ export class DatasourceUnavailableError extends Error {
 	}
 }
 
+/**
+ * O motor de IA da clínica não está utilizável. → 503
+ *
+ * Espelha `DatasourceUnavailableError` de propósito: os dois dizem "o catálogo
+ * aponta para algo que não serve agora", e os dois têm que falhar em vez de
+ * cair num padrão silencioso. Motor errado não é indisponibilidade — é a
+ * clínica pagando pelo modelo de outra, ou gastando o dobro sem ninguém ver.
+ */
+export class MotorIndisponivelError extends Error {
+	constructor(
+		readonly engineId: string,
+		readonly motivo: string,
+	) {
+		super(`Motor de IA ${engineId} indisponível: ${motivo}`);
+		this.name = "MotorIndisponivelError";
+	}
+}
+
 /** O segredo do datasource não foi encontrado. Erro de operação, não de runtime. */
 export class SecretNotFoundError extends Error {
 	constructor(readonly secretRef: string) {

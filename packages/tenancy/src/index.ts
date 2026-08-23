@@ -62,11 +62,15 @@ export {
 	type ClasseDePrivacidade,
 	type CustoDoMes,
 	criarAgente,
+	criarFonte,
 	type EspecieDeFonte,
 	type EstadoDaFonte,
 	type ExecucaoNoLog,
 	editarAgente,
+	type FonteDaFila,
 	type FonteDoAcervo,
+	type FonteParaCriar,
+	fontesNaFila,
 	lerAcervo,
 	lerAgentes,
 	lerCustoPorMes,
@@ -141,6 +145,7 @@ export {
 export {
 	CatalogUnavailableError,
 	DatasourceUnavailableError,
+	MotorIndisponivelError,
 	SecretNotFoundError,
 	TenantMovingError,
 	TenantNotFoundError,
@@ -219,6 +224,12 @@ export {
 	migrateAll,
 	TemplateMigrationError,
 } from "./migrate";
+export {
+	type MotorConfigurado,
+	type MotorDeps,
+	motorDaClinica,
+	type PrecoDoMotor,
+} from "./motor-repo";
 export { fatosDoMes, JANELA_DE_ATRIBUICAO_DIAS } from "./narrativa-repo";
 export {
 	type EmissaoBemSucedida,

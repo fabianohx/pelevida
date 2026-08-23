@@ -1,4 +1,5 @@
-import type { Capability, Proveniencia } from "@pelevia/core";
+import type { Capability, ClassePrivacidade, EstadoIngestao, Proveniencia } from "@pelevia/core";
+import { ESTADOS_EM_ANDAMENTO } from "@pelevia/core";
 import { sql } from "kysely";
 import type { TenantTx } from "./session";
 
@@ -10,8 +11,19 @@ import type { TenantTx } from "./session";
  * onde a privacidade é decidida.
  */
 
-export type EstadoDaFonte = "pending" | "indexing" | "ready" | "quarantined" | "failed";
-export type ClasseDePrivacidade = "public" | "internal" | "sensitive" | "unclassified";
+/**
+ * O estado e a classe vêm de `@pelevia/core`, não são reescritos aqui.
+ *
+ * Eram: `"pending" | "indexing" | "ready" | ...` e `... | "internal" | ...`.
+ * Nenhum desses três valores existe no banco — o enum sempre foi o vocabulário
+ * do core. A tela mapeava `Record<EstadoDaFonte, string>`, o que parece
+ * exaustivo e não era: toda fonte de fato indexada caía fora do mapa e o rótulo
+ * saía vazio. Ninguém viu porque nada nunca tirou uma fonte de `pending`.
+ *
+ * Um vocabulário só, e o teste de integração confere contra `pg_enum`.
+ */
+export type EstadoDaFonte = EstadoIngestao;
+export type ClasseDePrivacidade = ClassePrivacidade;
 export type EspecieDeFonte = "prompt" | "link" | "document";
 
 export interface FonteDoAcervo {
@@ -91,13 +103,98 @@ export async function lerAcervo(tx: TenantTx, agentId?: string | null): Promise<
  * Os trechos antigos só saem quando os novos entram, no caminho de ingestão.
  */
 export async function marcarParaReindexar(tx: TenantTx, sourceId: string): Promise<boolean> {
+	/**
+	 * Comparava com `'indexing'`, que **não existe no enum**. Postgres não
+	 * ignora: `invalid input value for enum ingest_state`. O botão "Ler de novo"
+	 * dava 500 desde o dia em que foi escrito, e nenhum teste chamou esta função
+	 * — os que existiam escreviam SQL cru com os nomes certos.
+	 *
+	 * A lista vem do core, junto da que a tela usa para desabilitar o botão.
+	 */
 	const { rows } = await sql<{ id: string }>`
 		update knowledge_sources
 		set state = 'pending', state_detail = null
-		where id = ${sourceId} and state <> 'indexing'
+		where id = ${sourceId}
+		  and state <> all(${sql.val([...ESTADOS_EM_ANDAMENTO])}::ingest_state[])
 		returning id
 	`.execute(tx);
 	return rows.length > 0;
+}
+
+export interface FonteParaCriar {
+	especie: EspecieDeFonte;
+	titulo: string;
+	/** URL, para `link`. */
+	localizador?: string | null;
+	/** Texto colado, para `prompt`. */
+	corpo?: string | null;
+	/** Nulo é a camada global — o que todo agente sabe. */
+	agentId?: string | null;
+}
+
+/**
+ * Cadastra uma fonte, sempre em `pending`.
+ *
+ * **Nunca em `indexed`, e não existe parâmetro para isso.** A fonte só vira
+ * recuperável passando pelo classificador, e quem a leva até lá é o worker. Um
+ * atalho aqui seria exatamente o que a regra 9 proíbe: documento subido pela
+ * clínica virando alcançável pelo modelo sem ter sido classificado.
+ *
+ * A privacidade nasce `unclassified` pelo padrão da coluna, e o `check` da
+ * tabela recusa `indexed` enquanto ela for isso.
+ */
+export async function criarFonte(tx: TenantTx, f: FonteParaCriar): Promise<string> {
+	const { rows } = await sql<{ id: string }>`
+		insert into knowledge_sources (agent_id, kind, title, locator, body, state)
+		values (${f.agentId ?? null}, ${f.especie}::knowledge_kind, ${f.titulo},
+		        ${f.localizador ?? null}, ${f.corpo ?? null}, 'pending')
+		returning id
+	`.execute(tx);
+
+	const id = rows[0]?.id;
+	if (!id) throw new Error("fonte não criada");
+	return id;
+}
+
+/**
+ * As fontes que o worker tem que ler agora.
+ *
+ * `for update skip locked` é o que deixa dois workers rodarem sem brigar: cada
+ * um trava as linhas que pegou e o outro simplesmente pula. Sem isso, subir uma
+ * segunda instância faria as duas ingerirem a mesma fonte, e a corrida seria na
+ * troca de trechos — onde uma apaga o que a outra acabou de inserir.
+ */
+export async function fontesNaFila(tx: TenantTx, limite: number): Promise<FonteDaFila[]> {
+	const { rows } = await sql<{
+		id: string;
+		kind: EspecieDeFonte;
+		title: string;
+		locator: string | null;
+		body: string | null;
+	}>`
+		select id, kind, title, locator, body
+		from knowledge_sources
+		where state = 'pending'
+		order by created_at
+		limit ${limite}
+		for update skip locked
+	`.execute(tx);
+
+	return rows.map((r) => ({
+		id: r.id,
+		kind: r.kind,
+		title: r.title,
+		locator: r.locator,
+		body: r.body,
+	}));
+}
+
+export interface FonteDaFila {
+	id: string;
+	kind: EspecieDeFonte;
+	title: string;
+	locator: string | null;
+	body: string | null;
 }
 
 // ── agentes ───────────────────────────────────────────────────────────

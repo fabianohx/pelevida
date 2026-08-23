@@ -1,11 +1,13 @@
 import { comClinica } from "@pelevia/app-kit";
+import { ESTADOS_EM_ANDAMENTO } from "@pelevia/core";
 import {
 	type ClasseDePrivacidade,
 	type EstadoDaFonte,
 	type FonteDoAcervo,
 	lerAcervo,
 } from "@pelevia/tenancy";
-import { Reindexar } from "./formulario";
+import type { ReactNode } from "react";
+import { AdicionarLink, PromptMestre, Reindexar } from "./formulario";
 
 export const metadata = { title: "Base de IA · Pelevia" };
 export const dynamic = "force-dynamic";
@@ -18,20 +20,55 @@ export const dynamic = "force-dynamic";
  * silêncio é a pior explicação possível para "por que o agente não sabe disso?".
  */
 
+/**
+ * O rótulo de cada estado, no vocabulário do banco.
+ *
+ * Dizia `indexing` e `ready`, que não existem no enum. `Record` sobre uma união
+ * errada não protege nada: parece exaustivo e deixa toda fonte de fato indexada
+ * sem rótulo. Agora a união vem do core e o banco é conferido contra ela.
+ */
 const ESTADO: Record<EstadoDaFonte, string> = {
 	pending: "Na fila",
-	indexing: "Lendo",
-	ready: "Pronta",
+	fetching: "Lendo",
+	classified: "Classificando",
+	indexed: "Pronta",
 	quarantined: "Em quarentena",
 	failed: "Falhou",
 };
 
 const PRIVACIDADE: Record<ClasseDePrivacidade, string> = {
 	public: "Pode ser usada nas mensagens",
-	internal: "Só para uso interno",
 	sensitive: "Sensível — nunca vai para o modelo",
 	unclassified: "Ainda não classificada",
 };
+
+/**
+ * Enquanto está nestes, a releitura não pode ser disparada de novo.
+ *
+ * A lista vem do core, a mesma que `marcarParaReindexar` usa no `where`. Duas
+ * cópias divergem, e a divergência aqui é botão clicável para uma fonte que o
+ * repositório vai recusar.
+ */
+const SEM_PROMPT = "Ainda sem prompt-mestre. Os agentes usam só os trilhos da plataforma.";
+
+/**
+ * O que dizer sobre o prompt mais recente.
+ *
+ * Nunca "em uso" por padrão: um prompt em quarentena não vale para agente
+ * nenhum, e chamá-lo de em uso seria a tela mentindo sobre a única coisa que
+ * ela existe para responder.
+ */
+function textoDoPrompt(p: FonteDoAcervo): string {
+	const dia = p.criadaEm.toLocaleDateString("pt-BR");
+	if (p.estado === "indexed") return `Em uso desde ${dia}. Substituir cria uma versão nova.`;
+	if (p.estado === "quarantined") {
+		return `Salvo em ${dia} e barrado na classificação. Nenhum agente está usando este texto.`;
+	}
+	if (p.estado === "failed") return `Salvo em ${dia}, mas a leitura falhou. Nenhum agente o usa.`;
+	return `Salvo em ${dia}. Ainda sendo lido — passa a valer quando terminar.`;
+}
+
+const EM_ANDAMENTO: ReadonlySet<EstadoDaFonte> = new Set(ESTADOS_EM_ANDAMENTO);
 
 export default async function Base() {
 	const fontes = await comClinica("corpus.read", (tx) => lerAcervo(tx, null));
@@ -62,30 +99,43 @@ export default async function Base() {
 			)}
 
 			<section className="mt-section max-w-[860px]">
-				<h2 className="mb-md mt-0 text-display-sm font-medium">Prompt-mestre</h2>
-				{prompt ? (
-					<p className="whitespace-pre-wrap rounded-md border border-hairline bg-surface-card p-lg text-body-sm">
-						{prompt.corpo}
-					</p>
-				) : (
-					<p className="text-body-sm text-muted">
-						Ainda sem prompt-mestre. Os agentes usam só os trilhos da plataforma.
-					</p>
-				)}
+				<h2 className="mb-xs mt-0 text-display-sm font-medium">Prompt-mestre</h2>
+				{/*
+				 * O rótulo diz o estado do prompt mais recente, e não "em uso" por
+				 * padrão. Um prompt em quarentena não está valendo para agente
+				 * nenhum, e chamá-lo de "em uso" seria a tela mentindo sobre a
+				 * única coisa que ela existe para responder.
+				 */}
+				<p className="mb-md mt-0 text-caption-sm text-muted">
+					{prompt ? textoDoPrompt(prompt) : SEM_PROMPT}
+				</p>
+				<PromptMestre atual={prompt?.corpo ?? null} />
 			</section>
 
-			<Grupo titulo="Links" fontes={links} />
+			<Grupo titulo="Links" fontes={links}>
+				<AdicionarLink />
+			</Grupo>
 			<Grupo titulo="Documentos" fontes={documentos} />
 		</>
 	);
 }
 
-function Grupo({ titulo, fontes }: { titulo: string; fontes: FonteDoAcervo[] }) {
+function Grupo({
+	titulo,
+	fontes,
+	children,
+}: {
+	titulo: string;
+	fontes: FonteDoAcervo[];
+	children?: ReactNode;
+}) {
 	return (
 		<section className="mt-section max-w-[860px]">
 			<h2 className="mb-md mt-0 text-display-sm font-medium">
 				{titulo} <span className="text-caption-sm font-normal text-muted">{fontes.length}</span>
 			</h2>
+
+			{children ? <div className="mb-lg">{children}</div> : null}
 
 			{fontes.length === 0 ? (
 				<p className="text-body-sm text-muted">Nada aqui ainda.</p>
@@ -110,11 +160,11 @@ function Grupo({ titulo, fontes }: { titulo: string; fontes: FonteDoAcervo[] }) 
 								 * para "por que o agente não sabe disso?".
 								 */}
 								{PRIVACIDADE[f.privacidade]}
-								{f.estado === "ready" &&
+								{f.estado === "indexed" &&
 									` · ${f.trechos} ${f.trechos === 1 ? "trecho" : "trechos"}`}
 							</p>
 
-							{f.estado === "ready" && f.trechos === 0 && (
+							{f.estado === "indexed" && f.trechos === 0 && (
 								<p className="mt-xs mb-0 text-caption-sm text-error">
 									{/* Um PDF de imagem chega aqui parecendo perfeito. */}
 									Nada foi extraído deste arquivo. Ele pode ser uma imagem escaneada.
@@ -124,7 +174,7 @@ function Grupo({ titulo, fontes }: { titulo: string; fontes: FonteDoAcervo[] }) 
 							{f.detalhe && <p className="mt-xs mb-0 text-caption-sm text-error">{f.detalhe}</p>}
 
 							<div className="mt-md">
-								<Reindexar sourceId={f.id} desabilitado={f.estado === "indexing"} />
+								<Reindexar sourceId={f.id} desabilitado={EM_ANDAMENTO.has(f.estado)} />
 							</div>
 						</li>
 					))}

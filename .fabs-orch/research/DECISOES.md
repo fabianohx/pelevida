@@ -141,7 +141,7 @@ Não bloqueia a construção; bloqueia a definição do número.
 
 ---
 
-## Aberta — fornecedor de embedding (levantada em 2026-08-22)
+## Fechada — fornecedor de embedding: OpenAI (levantada em 2026-08-22, decidida em 2026-08-23)
 
 A decisão 19 escolheu `pgvector` no schema da clínica e fixou 1536 dimensões.
 Ao implementar a Task 12f apareceu o furo: **a Anthropic não tem API de
@@ -185,7 +185,109 @@ reescrita. Três coisas ficaram resolvidas junto:
 - Fornecedor fora **não** cancela a ingestão: o trecho entra sem vetor e
   continua recuperável por texto. Pior é melhor que ausente.
 
-O que continua aberto é só a escolha, e ela continua esperando acervo real.
+**Decisão de 2026-08-23 — OpenAI `text-embedding-3-small`.**
+
+Preço conferido no dia, por milhão de tokens: OpenAI **$0,02** (metade em lote),
+GLM `embedding-3` ¥0,50 ≈ **$0,07**, Kimi tem endpoint compatível mas **não
+publica preço**, e a Anthropic não vende embedding — indica a Voyage.
+
+**O preço não foi o que decidiu.** O acervo inteiro de uma clínica cabe em
+poucos milhões de tokens, o que dá centavos; reprocessar tudo todo mês continua
+dando centavos. Preço aqui é ruído.
+
+O que decidiu foi a **dimensão**: `text-embedding-3-small` produz 1536 nativo,
+que é exatamente o que o tipo e a coluna `vector(1536)` exigem. `voyage-3` tem
+1024 e custaria migração de schema mais reprocessamento da frota inteira antes
+de existir a primeira clínica. Escolher o que encaixa é escolher não pagar essa
+conta.
+
+Não esperamos acervo real, ao contrário do que esta seção previa, e a razão é
+que a espera deixou de comprar informação: com o adaptador falando o formato
+comum, trocar de fornecedor depois é `baseUrl` + `model` + chave. O que a espera
+custava era o acervo continuar sem indexar.
+
+**A ressalva que fica:** o texto sai do Brasil. O filtro de privacidade roda
+antes da chamada e barra o que é sensível (regra 5, e regra 9 na porta do
+acervo), mas o resto do documento atravessa para os EUA. Isso vira conversa com
+a clínica-piloto e, depois, cláusula de contrato — não é problema técnico e não
+se resolve escondendo. Modelo local (`bge-m3`) continua sendo a saída para quem
+recusar, e o adaptador já fala com ele.
+
+Configuração em `packages/adapters/src/embedder/padrao.ts`, por variável de
+ambiente e **por plataforma, não por clínica**: o vetor de uma clínica nunca é
+comparado com o de outra, mas trocar de modelo é reprocessar tudo, e isso é
+decisão de quem opera a frota.
+
+---
+
+## Fechada — quem escolhe o motor de chat: a plataforma, por clínica (2026-08-23)
+
+O motor de chat ganhou catálogo — `llm_engines` no banco de controle, com
+`tenants.llm_engine_id` apontando para uma linha, nulo querendo dizer "o padrão
+da plataforma". Mesma forma de `datasources`, pelo mesmo motivo: trocar o motor
+de uma clínica vira um `update` de uma linha, e a credencial continua fora do
+Postgres, atrás de `secret_ref`.
+
+**A clínica não escolhe, e não existe tela para isso.** É a decisão 14 levada a
+sério: preço único significa que botão que gasta dinheiro da plataforma não fica
+na mão de quem não paga a conta. A alternativa considerada — a clínica traz a
+própria chave (BYOK) — resolveria a margem por outro caminho e continua
+disponível se um dia a venda pedir, mas custa tela, guarda de credencial e uma
+história de erro para quando a chave dela falhar às três da manhã.
+
+O catálogo nasce aceitando **só `kind = 'anthropic'`**, porque é o único
+adaptador de chat que existe. Um adaptador OpenAI-compatível (GLM, Kimi, OpenAI)
+seria mais uma peça construída e não chamada — o chat inteiro ainda não é
+chamado por ninguém. Abrir é um `check` de uma linha mais o adaptador, no dia em
+que a varredura noturna passar a chamar de verdade.
+
+Preço fica no banco, quatro colunas em dólares por milhão, pelo motivo que o
+próprio adaptador registra: preço muda, e tabela desatualizada em código não
+quebra nada — só faz o relatório de custo mentir, que é pior que não ter
+relatório.
+
+---
+
+## Fechada — o worker do acervo, e o que ele expôs (2026-08-23)
+
+A ingestão existia inteira e **não era chamada por ninguém**. `portasDeIngestao`,
+`portaDeBusca` e `trechosParaReprocessar` tinham zero chamadas fora de teste; a
+Base de IA sabia listar e marcar "ler de novo"; nada nunca lia. `tools/acervo`
+é o consumidor que faltava: pega o que está `pending`, chama `ingerir`, e é
+processo separado porque ingerir é lento e não pode morar num ciclo de request.
+
+Ligar a fila expôs três bugs que só apareceriam com a primeira clínica de
+verdade, e os três são a **mesma** falha de raciocínio:
+
+1. `EstadoDaFonte` na tela era `"pending" | "indexing" | "ready" | ...`.
+   Nenhum desses dois últimos existe no enum `ingest_state`.
+2. `ClasseDePrivacidade` tinha `"internal"`, que também nunca existiu.
+3. `marcarParaReindexar` comparava `state <> 'indexing'`. Postgres responde
+   `invalid input value for enum` — o botão "Ler de novo" dava 500 desde o dia
+   em que foi escrito.
+
+A lição, e ela vale para o resto do código: **`Record<Uniao, T>` só protege
+quando a união é verdadeira.** Sobre uma união errada ele é exaustivo do mesmo
+jeito, compila, e devolve `undefined` em silêncio. Nada disso apareceu em teste
+porque nenhum teste tirava uma fonte de `pending` — os que existiam escreviam
+SQL cru, com os nomes certos, sem passar pelas funções.
+
+A trava agora é estrutural: a lista mora em `ESTADOS_DE_INGESTAO` no core, e
+`corpus.integration.test.ts` compara com `pg_enum`. Divergir fica vermelho.
+
+**Sobre o buscador de link (SSRF).** O endereço é digitado por uma recepcionista
+e o pedido sai de dentro da nossa rede. `buscadorWeb` recusa esquema fora de
+http/https, resolve o DNS **e confere todos os IPs** antes de conectar, segue
+redirecionamento à mão conferindo cada salto, e tem teto de bytes e de tempo.
+Conferir só o nome não bastaria: um domínio público apontando para `127.0.0.1`
+é exatamente como o ataque é escrito. Escrever o teste do IPv4 embutido em IPv6
+encontrou um furo real — `new URL()` normaliza `::ffff:127.0.0.1` para
+`::ffff:7f00:1`, e a primeira versão só casava a forma decimal.
+
+**O que ainda não existe: subir arquivo.** `document` só é lido por
+`buscar(locator)`, ou seja, do object storage — e não há tela de upload nem
+extração de texto de PDF. Link e prompt-mestre funcionam de ponta a ponta;
+documento espera o adaptador de armazenamento do deploy mais um extrator.
 
 ---
 

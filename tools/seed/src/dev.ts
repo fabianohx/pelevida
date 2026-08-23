@@ -21,6 +21,7 @@ const SHARD = process.env.SEED_DATASOURCE ?? "shard-dev";
 const SHARD_DB = process.env.SEED_SHARD_DB ?? "pelevia_shard_dev";
 const EMAIL = process.env.SEED_EMAIL ?? "ludmilla@clinica.br";
 const SENHA = process.env.SEED_PASSWORD ?? "pelevia-dev-2026";
+const MOTOR = process.env.LLM_ENGINE_PADRAO ?? "anthropic-haiku";
 
 async function main(): Promise<void> {
 	const control = controlDb();
@@ -45,6 +46,31 @@ async function main(): Promise<void> {
 
 	// `PELEVIA_SECRET_DEV` é o que o resolvedor padrão procura para `secret_ref = 'dev'`.
 	process.env.PELEVIA_SECRET_DEV ??= `${url.username}:${url.password}`;
+
+	/**
+	 * O motor de IA padrão da plataforma.
+	 *
+	 * A clínica de desenvolvimento fica com `llm_engine_id` **nulo** de
+	 * propósito: nulo é o caminho que quase toda clínica percorre em produção, e
+	 * é o que queremos exercitando todo dia. Clínica com motor fixo é exceção, e
+	 * exceção não é o que o seed deve ensaiar.
+	 */
+	await control
+		.insertInto("llm_engines")
+		.values({
+			id: MOTOR,
+			kind: "anthropic",
+			model: "claude-haiku-4-5",
+			base_url: null,
+			secret_ref: "anthropic",
+			// Dólares por milhão. Confira em platform.claude.com antes de faturar por isto.
+			price_in: "1.00",
+			price_out: "5.00",
+			price_cache_read: "0.10",
+			price_cache_write: "1.25",
+		})
+		.onConflict((oc) => oc.column("id").doNothing())
+		.execute();
 
 	const shard = await poolFor(SHARD);
 	await ensureTemplate(shard);

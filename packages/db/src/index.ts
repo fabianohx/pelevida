@@ -16,6 +16,7 @@ export {
 /** Banco de controle: onde cada clínica mora e quem pode entrar. */
 export interface ControlDatabase {
 	datasources: DatasourcesTable;
+	llm_engines: LlmEnginesTable;
 	tenants: TenantsTable;
 	users: UsersTable;
 	user_tenant_access: UserTenantAccessTable;
@@ -25,6 +26,8 @@ export interface ControlDatabase {
 }
 
 export type DatasourceStatus = "active" | "draining" | "readonly" | "offline";
+export type LlmEngineKind = "anthropic";
+export type LlmEngineStatus = "active" | "retired";
 export type TenantStatus = "active" | "suspended" | "migrating" | "closed";
 export type TenantRole = "owner" | "manager" | "receptionist" | "professional";
 export type MigrationRunStatus = "pending" | "running" | "done" | "failed";
@@ -43,9 +46,35 @@ interface DatasourcesTable {
 	created_at: Generated<Date>;
 }
 
+/**
+ * Um motor de IA que a plataforma oferece. Catálogo, como `datasources`.
+ *
+ * Os quatro preços são `numeric` no banco e chegam como **string** aqui: o
+ * driver do Postgres não converte `numeric` para `number`, porque nem todo
+ * `numeric` cabe num double. Quem lê converte, e o teste do repositório prova
+ * que converteu.
+ */
+interface LlmEnginesTable {
+	id: string;
+	kind: LlmEngineKind;
+	/** Nulo usa o endereço padrão do SDK. */
+	base_url: string | null;
+	model: string;
+	/** Chave no gerenciador de segredo. Nunca a chave. */
+	secret_ref: string;
+	price_in: string;
+	price_out: string;
+	price_cache_read: string;
+	price_cache_write: string;
+	status: Generated<LlmEngineStatus>;
+	created_at: Generated<Date>;
+}
+
 interface TenantsTable {
 	id: Generated<string>;
 	datasource_id: string;
+	/** Nulo é o caminho normal: quer dizer "o motor padrão da plataforma". */
+	llm_engine_id: string | null;
 	/** Sempre `clinic_` + 6 hex. Restrição no banco e em `assertValidSchemaName`. */
 	schema_name: string;
 	name: string;
