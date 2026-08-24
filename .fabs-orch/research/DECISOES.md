@@ -598,3 +598,135 @@ serviços, 8.115 atendimentos, 897 vendas, 7 CPF repetidos, 21 fora.
   correção certa é um componente de input em `packages/ui` e migrar as 8 —
   mexer em arquivos que não são deste trabalho. Fica registrado.
 
+
+## A noite ligada (2026-08-24)
+
+O motor existia inteiro e nunca tinha rodado. `rodarVarredura` era função pura,
+testada, sem chamador; `varrerAClinica` em `tools/noite` era um `console.log`.
+Faltava a peça entre o Postgres e ele.
+
+### Motor de chat: OpenAI, com o adaptador do formato
+
+A decisão de 2026-08-23 abriu o catálogo `llm_engines` aceitando só `anthropic`,
+porque era o único adaptador de chat que existia, e registrou que abrir seria
+"esta linha mais o adaptador". O adaptador entrou:
+`packages/adapters/src/openai/llm.ts`, contra `POST /chat/completions` — que é o
+formato da OpenAI, do GLM, do Kimi e de um servidor local. `openai` no `kind` é
+o nome do **formato**, não do fornecedor; o que troca de vendor é `base_url`.
+
+Padrão da frota: `gpt-5.4-mini`, $0,75 entrada / $0,075 cache / $4,50 saída por
+milhão. Uma mensagem composta custa 0,029 centavo de dólar.
+
+Três coisas que o formato faz diferente da Anthropic e que passariam batido:
+
+1. **`prompt_tokens` inclui os tokens cacheados.** Na Anthropic, `input_tokens`
+   exclui. Somar sem subtrair cobra o token de cache duas vezes, e o erro cresce
+   justamente quando o cache está funcionando.
+2. **Ponto não é aceito em nome de função** (`^[a-zA-Z0-9_-]+$`). As capacidades
+   se chamam `agenda.read`; a chamada volta 400. Tradução para `agenda__read` na
+   ida e de volta na chegada.
+3. **`max_tokens` é recusado pelos modelos de raciocínio.** É
+   `max_completion_tokens`, e a recusa seria 400 na primeira noite.
+
+O prompt de composição saiu dos dois adaptadores para
+`packages/adapters/src/composicao.ts`. Duas cópias divergem, e o sintoma seria a
+clínica no motor A recebendo texto melhor que a do motor B sem nada no código
+dizendo por quê.
+
+### O gestor
+
+O agente embutido que lê a noite antes de a clínica acordar. Entra depois da
+pontuação, sobre a fila, e faz duas coisas: revisa (suprime, funde, reordena,
+anota) e escreve o relatório do dia.
+
+**A regra 12 virou uma função, não um parágrafo.** `lerVeredicto` monta o
+`ReviewVerdict` campo a campo em vez de espalhar o JSON. Um modelo que responda
+`{"add": [...], "valorCents": 90000}` não é recusado — ele escreve num lugar que
+não existe. O que sobrou fica registrado em `ignorado`.
+
+A fila vai por **id**, nunca por nome. Não é economia de token: o nome não ajuda
+a julgar, e o que não é mandado ao modelo não vaza dele.
+
+### Três defeitos que só rodar achou
+
+A primeira noite de verdade, contra a base importada do Belle: **324
+oportunidades, 324 mensagens escritas, 324 bloqueadas, 5 minutos e 22
+segundos.** O gestor estourou o teto de token e a noite ficou sem revisão.
+
+1. **Composição antes do guarda-corpo.** Cinco das doze regras julgam sem ver o
+   texto — opt-out, consentimento, horário, frequência. Numa base recém-importada
+   isso é quase toda a fila: 1.365 dos 1.378 clientes vieram do Belle sem
+   consentimento registrado, e o Belle não exporta essa coluna.
+   `avaliarAntesDeCompor` roda o subconjunto **antes** do revisor e da
+   composição. Não é bypass e a regra 4 continua inteira: o pré-filtro só sabe
+   dizer "não", e quem passa enfrenta as doze depois de composto. O veredicto
+   lista só as regras que rodaram — alegar que as outras sete passaram seria uma
+   auditoria mentindo sobre si mesma.
+
+   **322 s → 3,2 s**, e zero chamada de modelo desperdiçada.
+
+2. **A fila inteira no prompt do gestor.** 324 linhas viraram 36 mil tokens de
+   entrada e uma resposta cortada em 4.096 — `budget_exceeded`, noite sem
+   revisão. `MAX_FILA_DO_GESTOR = 40`: o Radar mostra cinco cards, e pedir
+   julgamento sobre a linha 200 é pagar token para reordenar o que ninguém vai
+   ver. O pedido diz quantas ficaram de fora.
+
+3. **`Promise.all` dentro de `withTenant`.** Uma transação é uma conexão; o
+   driver serializa e emite um aviso de depreciação. O comentário que eu tinha
+   escrito — "as seis consultas correm juntas" — era falso.
+
+### Migração não semeia dado
+
+Duas vezes no mesmo dia: `engine_settings` e a linha do agente gestor. Nos dois
+casos typecheck e teste unitário passaram, e quem reclamou foi
+`export.integration.test.ts`.
+
+O motivo é que **schema provisionado tem que nascer vazio**. Restaurar um export
+dentro de um schema com linha semeada bate no `unique` dela, e a saída óbvia —
+apagar as tabelas antes de restaurar — esbarra em metade delas ser append-only
+por gatilho, por desenho.
+
+A primeira linha nasce no primeiro uso (`garantirAgenteEmbutido`, com `on
+conflict do nothing`) ou no caminho de escrita da tela. `pnpm lint:migracao`
+recusa `insert into` em migração.
+
+### O selo do trilho contava outra coisa
+
+O menu dizia 325 e a tela mostrava 9. `contadoresDaShell` contava
+`opportunities where status = 'open'`, de **toda** rota; o Radar mostra
+`route = 'radar'`. Era invisível enquanto nada persistia bloqueio em volume — e
+a varredura persiste, de propósito, porque a ausência de um card é
+indistinguível de o motor não ter rodado. O comentário logo acima da consulta
+já avisava do risco de "o menu dizendo 9 e o título dizendo 8"; o número só
+ficou grande o bastante para ninguém achar que era arredondamento.
+
+### Documento no acervo
+
+`document` era a terceira espécie do enum e não tinha caminho: a tela não subia
+arquivo e o worker só sabia baixar HTTP. Agora sobe PDF, `.docx`, texto e
+markdown até 20 MB, e o `buscar` do worker separa rede de armazenamento pela
+**forma do endereço** — `https://` é rede, o resto é chave.
+
+- **PDF por `unpdf`, `.docx` por `fflate` mais regex.** Um `.docx` é um zip com
+  o texto em `word/document.xml`; extrair é descompactar e tirar o que está
+  entre as etiquetas. A biblioteca grande faria isso por baixo, e a diferença
+  dela é fidelidade de formatação — que é justamente o que se joga fora.
+- **O leitor de PDF desanexa o buffer.** Depois de `extrairTexto`, `byteLength`
+  é zero. O sintoma seria toda fonte de documento gravada com zero bytes, que é
+  o número que a Base mostra para dizer se o arquivo foi lido.
+- **A chave do objeto não carrega o nome do arquivo.** Chave vaza — log, URL,
+  mensagem de erro — e `anamnese-maria-silva.pdf` é o nome de uma pessoa num
+  lugar sem isolamento de clínica.
+- O `.doc` antigo é recusado na porta, com o recado que resolve: salve como
+  `.docx`.
+
+Conferido de ponta a ponta: PDF de 3,3 MB subido pela tela, lido pelo worker,
+classificado como `sensitive`, cortado em 6 trechos, todos com vetor de
+`text-embedding-3-small`.
+
+### `"use server"` só exporta função async
+
+Um `export const MAX_BYTES` na ação do acervo. Compila, passa no `tsc`, passa no
+Biome, e derruba a página em tempo de execução — não é regra do TypeScript, é do
+Next, e nenhuma das duas ferramentas a conhece. `pnpm lint:use-server` agora
+recusa.

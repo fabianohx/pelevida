@@ -1,6 +1,6 @@
 import { comClinica } from "@pelevia/app-kit";
 import { dia as diaDe, emReais } from "@pelevia/core";
-import { lerRadar, lerResumoDaNoite } from "@pelevia/tenancy";
+import { lerRadar, lerRelatorioDaNoite, lerResumoDaNoite } from "@pelevia/tenancy";
 import { Card } from "./card";
 
 export const metadata = { title: "Radar · Pelevia" };
@@ -16,9 +16,10 @@ export const dynamic = "force-dynamic";
  */
 export default async function Radar() {
 	const hoje = new Date();
-	const { cards, resumo } = await comClinica("radar.read", async (tx) => ({
+	const { cards, resumo, relatorio } = await comClinica("radar.read", async (tx) => ({
 		cards: await lerRadar(tx),
 		resumo: await lerResumoDaNoite(tx, hoje),
+		relatorio: await lerRelatorioDaNoite(tx),
 	}));
 
 	const total = cards.reduce((s, c) => s + c.valorEsperadoCents, 0);
@@ -34,6 +35,8 @@ export default async function Radar() {
 					</span>
 				)}
 			</div>
+
+			{relatorio !== null && <Relatorio dia={relatorio.dia} corpo={relatorio.corpo} />}
 
 			<section className="mt-xl max-w-[720px]">
 				{cards.length === 0 ? (
@@ -59,6 +62,32 @@ export default async function Radar() {
 				)}
 			</section>
 		</>
+	);
+}
+
+/**
+ * O que o gestor observou.
+ *
+ * Fica **acima** dos cards e não numa aba: é a única coisa da tela que ninguém
+ * pediu para ver, e é justamente por isso que ela precisa estar no caminho.
+ * Uma observação escondida atrás de um clique é uma observação que não existe.
+ *
+ * O texto sai do modelo e é mostrado como texto, sem interpretação nossa. Se
+ * ele estiver errado, quem lê é dona da clínica e sabe — e é por isso que a
+ * data aparece junto: observação de três dias atrás sobre uma fila de hoje é
+ * outra coisa.
+ */
+function Relatorio({ dia, corpo }: { dia: string; corpo: string }) {
+	return (
+		<section className="mt-xl max-w-[720px] rounded-md border border-hairline bg-surface-soft px-lg py-md">
+			<div className="flex items-baseline justify-between gap-md">
+				<h2 className="m-0 text-caption-sm font-semibold uppercase tracking-[0.4px] text-muted">
+					O que o gestor notou
+				</h2>
+				<span className="text-caption-sm text-muted">{dia}</span>
+			</div>
+			<p className="mb-0 mt-sm text-body-sm text-ink-body">{corpo}</p>
+		</section>
 	);
 }
 

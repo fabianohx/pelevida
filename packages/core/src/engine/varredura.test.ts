@@ -148,12 +148,12 @@ describe("o revisor é opcional", () => {
 		const r = await rodarVarredura(
 			entrada({ clientes: c }),
 			opts({
-				revisao: {
+				revisar: async () => ({
 					suppress: [{ id: alvo, reason: "Cliente avisou que está viajando." }],
 					merge: [],
 					order: [],
 					enrich: [],
-				},
+				}),
 			}),
 		);
 
@@ -161,6 +161,29 @@ describe("o revisor é opcional", () => {
 		expect(r.suprimidas[0]?.motivo).toMatch(/viajando/);
 		expect(r.roteamento.radar.map((x) => x.item.id)).not.toContain(alvo);
 		expect(contagemFecha(r.contagem)).toBe(true);
+	});
+});
+
+describe("o revisor é um passo, não uma dependência", () => {
+	/**
+	 * Um motor que não roda sem o modelo é um motor que para quando o
+	 * fornecedor pisca. A noite tem que terminar igual à noite sem revisor.
+	 */
+	it("revisor que estoura não derruba a varredura", async () => {
+		const c = [cliente({ clientId: "c1", ultimaVisita: recuar(120) })];
+
+		const semRevisor = await rodarVarredura(entrada({ clientes: c }), opts());
+		const comRevisorCaido = await rodarVarredura(
+			entrada({ clientes: c }),
+			opts({
+				revisar: async () => {
+					throw new Error("o fornecedor caiu");
+				},
+			}),
+		);
+
+		expect(comRevisorCaido.contagem).toEqual(semRevisor.contagem);
+		expect(contagemFecha(comRevisorCaido.contagem)).toBe(true);
 	});
 });
 

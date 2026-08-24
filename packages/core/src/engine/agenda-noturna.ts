@@ -40,7 +40,7 @@ export function clinicasNaVez(clinicas: readonly ClinicaNaFila[], agora: Date): 
 	});
 }
 
-function diaLocal(quando: Date, fuso: string): string {
+export function diaLocal(quando: Date, fuso: string): string {
 	return new Intl.DateTimeFormat("sv-SE", { timeZone: fuso }).format(quando);
 }
 

@@ -25,7 +25,8 @@ Todo módulo existe por um de dois motivos: a clínica não opera sem ele, ou el
 9. **O filtro de privacidade roda também na porta do acervo.** Documento subido pela clínica é caminho novo até o modelo. Classifica na entrada; nada vira recuperável antes disso.
 10. **Prompt não concede autonomia.** Autonomia é da plataforma, por tipo de mensagem. Prompt de clínica mandando "envie sem perguntar" não faz nada.
 11. **Capacidade de agente é concedida e auditada, uma a uma.** Não existe `message.send`: agente redige, o guarda-corpo decide se sai.
-12. **O agente revisor só subtrai e reordena.** Não inventa oportunidade nem mexe no valor em R$.
+12. **O agente revisor só subtrai e reordena.** Não inventa oportunidade nem mexe no valor em R$. A regra é o **tipo**, não o prompt: `ReviewVerdict` não tem campo onde escrever uma oportunidade nova.
+13. **Arquivo `"use server"` só exporta função async.** `pnpm lint:use-server` recusa o resto. Exportar uma constante compila, passa no lint do TypeScript e derruba a página.
 
 ## Ao mexer em tela
 
@@ -76,6 +77,17 @@ e `packages/tenancy/src/campos-repo.ts`. Quatro coisas que parecem detalhe e nã
 Antes de ligar campo personalizado à **pontuação** do motor, leia a decisão de
 2026-08-23 em `DECISOES.md`.
 
+## Ao criar migração de clínica
+
+- **Migração cria estrutura. Não semeia dado.** `pnpm lint:migracao` recusa
+  `insert into` em `packages/db/migrations/`. Schema provisionado tem que
+  nascer vazio: com uma linha semeada dentro, restaurar um export bate no
+  `unique` dela, e a saída seria apagar tabelas que são append-only por
+  gatilho. A primeira linha nasce no primeiro uso — veja
+  `garantirAgenteEmbutido` — ou no caminho de escrita da tela.
+- **Uma versão por vez**: `pnpm db:migrate:tenants <versao>`. O guarda
+  online-safe recusa pular.
+
 ## Ao mexer na base de IA
 
 `.fabs-orch/research/DECISOES.md`, terceira rodada, é onde a tese virou e onde os cinco
@@ -90,6 +102,31 @@ Duas coisas que parecem detalhe e não são:
 - **A lista de termos sensíveis é uma só**, importada pelo classificador de ingestão e
   pelo filtro de composição. Duas listas divergem, e a que diverge é sempre a que
   ninguém está lendo.
+
+## Ao rodar o motor
+
+`tools/noite` é o processo, `tools/noite/src/varrer.ts` é a costura, e
+`packages/tenancy/src/varredura-repo.ts` monta a entrada. Para ver a noite
+agora, sem esperar as 3h:
+
+    set -a; . ./.env.dev; set +a
+    pnpm --filter @pelevia/noite agora [tenantId]
+
+- **Três tempos, e a divisão não é estilo**: lê numa transação, pensa **fora**
+  dela, grava noutra. Compor dezenas de mensagens são dezenas de chamadas de
+  rede; transação aberta esse tempo segura uma conexão do pool por clínica.
+- **`Promise.all` dentro de `withTenant` não paraleliza nada.** Uma transação é
+  uma conexão; o driver serializa e avisa que vai parar de aceitar.
+- **O pré-filtro do guarda-corpo roda antes do gestor e antes da composição.**
+  Cinco das doze regras julgam sem ver o texto. Sem ele, a primeira noite de
+  verdade escreveu 324 mensagens para bloquear as 324: 5 minutos e dinheiro.
+  Com ele, 3 segundos. Não é bypass — o pré-filtro só sabe dizer "não", e quem
+  passa enfrenta as doze depois de composto.
+- **O gestor lê no máximo 40 linhas** (`MAX_FILA_DO_GESTOR`). A fila inteira
+  estourou o teto de token e a noite ficou sem revisão nenhuma.
+- **Base importada do Belle não tem consentimento.** 1.365 de 1.378 clientes
+  entram sem `consent_contact`, e o guarda-corpo bloqueia todos. Está certo;
+  não "conserte" isso na importação.
 
 ## Ao mexer no motor
 

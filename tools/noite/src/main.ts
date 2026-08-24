@@ -1,11 +1,6 @@
-import {
-	type ClinicaNaFila,
-	clinicasNaVez,
-	fraseDaNoiteInteira,
-	porShard,
-	rodarNoite,
-} from "@pelevia/core";
+import { clinicasNaVez, fraseDaNoiteInteira, porShard, rodarNoite } from "@pelevia/core";
 import { clinicasParaVarrer, marcarVarredura } from "@pelevia/tenancy";
+import { varrerAClinica } from "./varrer";
 
 /**
  * O processo da noite.
@@ -25,17 +20,6 @@ import { clinicasParaVarrer, marcarVarredura } from "@pelevia/tenancy";
 
 const INTERVALO_MS = 10 * 60 * 1000;
 
-async function varrerAClinica(c: ClinicaNaFila): Promise<void> {
-	/**
-	 * A varredura em si — `rodarVarredura` mais os repositórios — entra aqui
-	 * quando o compositor tiver fornecedor configurado por clínica. O que esta
-	 * tarefa precisava era o **agendador**: quem roda, quando, e o que acontece
-	 * quando um shard cai. Deixar a chamada explícita e vazia é mais honesto que
-	 * um `TODO` escondido no meio de uma função de cem linhas.
-	 */
-	console.log(`[noite] ${c.tenantId} (${c.fuso}) na vez`);
-}
-
 async function umaRodada(agora: Date): Promise<void> {
 	const fila = await clinicasParaVarrer();
 	const naVez = clinicasNaVez(fila, agora);
@@ -44,7 +28,9 @@ async function umaRodada(agora: Date): Promise<void> {
 	const resumo = await rodarNoite(
 		porShard(naVez),
 		async (c) => {
-			await varrerAClinica(c);
+			const r = await varrerAClinica(c, agora);
+			console.log(`[noite] ${c.tenantId}: ${r.frase}`);
+			if (r.relatorio !== "") console.log(`[noite] ${c.tenantId} — gestor: ${r.relatorio}`);
 			/** Carimba **depois**: uma marcação otimista faria uma noite que estourou parecer feita. */
 			await marcarVarredura(c.tenantId, agora);
 		},

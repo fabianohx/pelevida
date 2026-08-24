@@ -242,15 +242,77 @@ export interface VeredictoDoGuardaCorpo {
  * veredicto final é o mais severo — bloqueio ganha de redirecionamento, que
  * ganha de adiamento.
  */
-export function avaliarMensagem(c: ContextoDaMensagem): VeredictoDoGuardaCorpo {
-	const regras = REGRAS.map((r) => r(c));
+/**
+ * As regras que julgam **sem olhar o texto**.
+ *
+ * Cinco das doze. Todas dizem respeito a quem é a cliente, a que horas é, ou a
+ * o que já foi mandado — nenhuma precisa da mensagem existir para saber a
+ * resposta.
+ *
+ * `money_needs_human` fica de fora de propósito, mesmo sendo do mesmo tipo: ela
+ * devolve `reroute`, e redirecionar não dispensa a mensagem. O card do Radar
+ * precisa do texto.
+ */
+export const SEM_TEXTO: ReadonlySet<CodigoDaRegra> = new Set([
+	"opted_out",
+	"no_consent",
+	"quiet_hours",
+	"duplicate_recent",
+	"no_before_after_commercial",
+]);
+
+/**
+ * O que já dá para bloquear antes de escrever a mensagem.
+ *
+ * Compor custa uma chamada de modelo. Numa base recém-importada, onde quase
+ * ninguém tem consentimento registrado, a varredura escrevia trezentas
+ * mensagens por noite para bloquear as trezentas — mais de cinco minutos e
+ * dinheiro real, todo dia, para produzir nada.
+ *
+ * **Isto não é um bypass, e a regra 4 continua inteira.** O pré-filtro só sabe
+ * dizer "não"; quem passa por ele enfrenta as doze regras depois de composta,
+ * do mesmo jeito. Não existe caminho por onde uma mensagem chegue ao envio
+ * tendo passado só por aqui.
+ *
+ * O veredicto devolvido lista **apenas as regras que de fato rodaram**. Alegar
+ * que as outras sete passaram seria uma auditoria que mente sobre si mesma.
+ */
+export function avaliarAntesDeCompor(
+	c: Omit<ContextoDaMensagem, "corpo">,
+): VeredictoDoGuardaCorpo | null {
+	/**
+	 * O corpo vazio é o que ainda não existe. As regras que o leem também rodam
+	 * — não dá para não rodá-las sem reescrever a lista — e o resultado delas é
+	 * descartado pelo filtro logo abaixo, porque julgar texto inexistente é
+	 * julgar nada.
+	 */
+	const regras = REGRAS.map((r) => r({ ...c, corpo: "" })).filter((r) => SEM_TEXTO.has(r.regra));
 	const problemas = regras.filter((r) => r.veredicto !== "pass");
 
+	const pior = maisSevero(problemas);
+	/**
+	 * Só bloqueio e adiamento saem daqui. Nenhuma regra de `SEM_TEXTO` devolve
+	 * `reroute` hoje — o teste que fixa o conjunto é quem garante isso — e esta
+	 * linha é o que acontece se um dia uma devolver: ela é ignorada, e a
+	 * mensagem é composta, em vez de um card do Radar nascer sem texto.
+	 */
+	if (pior === null || (pior.veredicto !== "block" && pior.veredicto !== "defer")) return null;
+
+	return { veredicto: pior.veredicto, regras, problemas, motivo: pior.motivo };
+}
+
+function maisSevero(problemas: readonly ResultadoDaRegra[]): ResultadoDaRegra | null {
 	const severidade: Record<Veredicto, number> = { block: 3, reroute: 2, defer: 1, pass: 0 };
-	const pior = problemas.reduce<ResultadoDaRegra | null>(
+	return problemas.reduce<ResultadoDaRegra | null>(
 		(a, b) => (a === null || severidade[b.veredicto] > severidade[a.veredicto] ? b : a),
 		null,
 	);
+}
+
+export function avaliarMensagem(c: ContextoDaMensagem): VeredictoDoGuardaCorpo {
+	const regras = REGRAS.map((r) => r(c));
+	const problemas = regras.filter((r) => r.veredicto !== "pass");
+	const pior = maisSevero(problemas);
 
 	return {
 		veredicto: pior?.veredicto ?? "pass",

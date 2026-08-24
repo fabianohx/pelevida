@@ -2,7 +2,12 @@ import type { DiaCivil } from "./comportamental";
 import { avaliar, type PerfilComportamental } from "./comportamental";
 import type { EntradaDaVarredura, Oportunidade } from "./detectores";
 import { varrer } from "./detectores";
-import { type Autonomia, avaliarMensagem, type ContextoDaMensagem } from "./guarda-corpo";
+import {
+	type Autonomia,
+	avaliarAntesDeCompor,
+	avaliarMensagem,
+	type ContextoDaMensagem,
+} from "./guarda-corpo";
 import { type EstatisticaLocal, ordenarPorValorEsperado, pontuar } from "./probabilidade";
 import { aplicarRevisao, type ItemDaFila, type ReviewVerdict, VEREDICTO_VAZIO } from "./revisor";
 import {
@@ -76,8 +81,19 @@ export interface OpcoesDaVarredura {
 	compor: Compositor;
 	/** O que o guarda-corpo precisa saber sobre cada cliente. */
 	dadosDaCliente: (clientId: string) => DadosDaCliente;
-	/** O veredicto do revisor. Vazio quando o revisor está desligado ou caiu. */
-	revisao?: ReviewVerdict;
+	/**
+	 * O revisor, chamado com a fila já pontuada.
+	 *
+	 * É função e não veredicto pronto porque **os ids da fila nascem aqui
+	 * dentro**, e o veredicto fala por id. Quem chama não teria como escrever
+	 * `suppress: ["2026-08-24-lapsed-cli_9-3"]` antes de a fila existir — a
+	 * versão anterior deste campo era, na prática, impossível de preencher fora
+	 * de um teste.
+	 *
+	 * Ausente, ou caindo, a varredura roteia a fila como ela estava: o revisor é
+	 * um passo, não uma dependência.
+	 */
+	revisar?: (fila: readonly ItemDaFila[]) => Promise<ReviewVerdict>;
 }
 
 /**
@@ -111,16 +127,10 @@ export async function rodarVarredura(
 		detectadas.map((o) => pontuar(o, entrada.estatisticas.get(o.especie))),
 	).map((p, i) => ({ ...p, id: `${opts.hoje}-${p.especie}-${p.clientId || "clinica"}-${i}` }));
 
-	const revisada = aplicarRevisao(pontuadas, opts.revisao ?? VEREDICTO_VAZIO);
-
-	const avaliadas: ItemAvaliado[] = [];
-	for (const item of revisada.fila) {
-		const corpo = await opts.compor(item);
+	const contextoDe = (item: ItemDaFila): Omit<ContextoDaMensagem, "corpo"> => {
 		const dados = opts.dadosDaCliente(item.clientId);
-
-		const contexto: ContextoDaMensagem = {
+		return {
 			especie: item.especie,
-			corpo,
 			autonomia: autonomiaDe(item.especie, entrada.config) as Autonomia,
 			quando: opts.agora,
 			fusoDaClinica: entrada.fusoDaClinica,
@@ -129,8 +139,37 @@ export async function rodarVarredura(
 			horasDesdeAUltima: dados.horasDesdeAUltima,
 			temImagemAnexada: false,
 		};
+	};
 
-		avaliadas.push({ item, veredicto: avaliarMensagem(contexto) });
+	/**
+	 * O pré-filtro, **antes do revisor e antes da composição**.
+	 *
+	 * As duas etapas caras da noite são as duas que chamam o modelo, e cinco das
+	 * doze regras do guarda-corpo já sabem a resposta sem ver o texto: quem
+	 * pediu para sair, quem nunca consentiu, que horas são, quem acabou de
+	 * receber. Numa base recém-importada isso é quase toda a fila.
+	 *
+	 * Perguntar antes **não afrouxa nada** — o pré-filtro só sabe dizer "não", e
+	 * quem passa por ele enfrenta as doze regras depois de composto. O que muda
+	 * é que o revisor lê uma fila de quatro linhas em vez de trezentas, e o
+	 * compositor escreve quatro mensagens em vez de trezentas para descartar
+	 * duzentas e noventa e seis.
+	 */
+	const avaliadas: ItemAvaliado[] = [];
+	const vivas: ItemDaFila[] = [];
+
+	for (const item of pontuadas) {
+		const antes = avaliarAntesDeCompor(contextoDe(item));
+		if (antes === null) vivas.push(item);
+		else avaliadas.push({ item, veredicto: antes });
+	}
+
+	const revisada = aplicarRevisao(vivas, await veredicto(vivas, opts.revisar));
+
+	for (const item of revisada.fila) {
+		const semCorpo = contextoDe(item);
+		const corpo = await opts.compor(item);
+		avaliadas.push({ item, veredicto: avaliarMensagem({ ...semCorpo, corpo }) });
 	}
 
 	const roteamento = rotear(avaliadas, entrada.config);
@@ -143,7 +182,8 @@ export async function rodarVarredura(
 			detectadas: detectadas.length,
 			pontuadas: pontuadas.length,
 			suprimidasPeloRevisor: revisada.supressoes.length,
-			compostas: avaliadas.length,
+			/** Só o que virou chamada de modelo. O resto foi barrado antes de existir. */
+			compostas: revisada.fila.length,
 			bloqueadas: roteamento.bloqueadas.length,
 			adiadas: roteamento.adiadas.length,
 			automaticas: roteamento.autopilot.length,
@@ -151,6 +191,25 @@ export async function rodarVarredura(
 			retidas: roteamento.retidas.length,
 		},
 	};
+}
+
+/**
+ * O veredicto, com o revisor podendo faltar ou cair.
+ *
+ * O `catch` está aqui e não no chamador de propósito: um fornecedor de modelo
+ * fora do ar não pode derrubar a noite, e deixar isso para quem chama é deixar
+ * para quem esquece.
+ */
+async function veredicto(
+	fila: readonly ItemDaFila[],
+	revisar: OpcoesDaVarredura["revisar"],
+): Promise<ReviewVerdict> {
+	if (revisar === undefined) return VEREDICTO_VAZIO;
+	try {
+		return await revisar(fila);
+	} catch {
+		return VEREDICTO_VAZIO;
+	}
 }
 
 /**

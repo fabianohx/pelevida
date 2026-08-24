@@ -6,6 +6,7 @@ import * as m0002 from "../../migrations/control/0002_preferences";
 import * as m0003 from "../../migrations/control/0003_varredura";
 import * as m0004 from "../../migrations/control/0004_praca";
 import * as m0005 from "../../migrations/control/0005_motor_ia";
+import * as m0006 from "../../migrations/control/0006_motor_openai";
 
 /**
  * As migrações do banco de controle, em ordem, listadas à mão.
@@ -21,6 +22,7 @@ const CONTROL_MIGRATIONS: Record<string, Migration> = {
 	"0003_varredura": m0003,
 	"0004_praca": m0004,
 	"0005_motor_ia": m0005,
+	"0006_motor_openai": m0006,
 };
 
 const provider: MigrationProvider = {

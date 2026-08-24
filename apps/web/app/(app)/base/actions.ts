@@ -1,8 +1,11 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { RECUSADOS, tipoDe } from "@pelevia/adapters";
 import { comClinica } from "@pelevia/app-kit";
 import { criarFonte, marcarParaReindexar } from "@pelevia/tenancy";
 import { revalidatePath } from "next/cache";
+import { arquivos } from "../../../lib/arquivos";
 
 export interface Resposta {
 	erro?: string;
@@ -82,4 +85,75 @@ export async function salvarPrompt(_anterior: Resposta, form: FormData): Promise
 	revalidatePath("/base");
 
 	return { feito: "Na fila. Vai valer assim que for lido." };
+}
+
+/**
+ * Quanto arquivo cabe.
+ *
+ * Vinte megas segura protocolo, tabela de preço e manual de equipamento. O que
+ * passa disso é digitalização de página inteira em imagem, que não tem texto
+ * para extrair e viraria uma fonte em quarentena depois de a clínica esperar o
+ * upload inteiro.
+ */
+/**
+ * Não exportado, e não é estilo: um arquivo `"use server"` só pode exportar
+ * função async. Exportar a constante compila, passa no lint e derruba a página
+ * em tempo de execução — o typecheck não conhece essa regra do Next.
+ */
+const MAX_BYTES = 20 * 1024 * 1024;
+
+/** Extensão pela qual o worker descobre como ler. É por isso que ela vai na chave. */
+const EXTENSAO: Record<string, string> = {
+	"application/pdf": "pdf",
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+	"text/plain": "txt",
+	"text/markdown": "md",
+};
+
+/**
+ * Sobe um documento para o acervo.
+ *
+ * O arquivo vai para o armazenamento e a fonte entra em `pending`. **O texto
+ * não é extraído aqui**, pelo mesmo motivo do link: um PDF de duzentas páginas
+ * dentro da ação prenderia o request, e a extração é trabalho de worker.
+ *
+ * O tipo é conferido pelo mime **e** pela extensão que gravamos na chave. O
+ * mime vem do navegador e é palpite dele; a extensão é nossa, derivada do mime
+ * que aceitamos. Um arquivo cujo mime mente vira falha de leitura no worker,
+ * com motivo na tela — nunca um trecho recuperável que ninguém classificou.
+ */
+export async function enviarDocumento(_anterior: Resposta, form: FormData): Promise<Resposta> {
+	const arquivo = form.get("arquivo");
+	const titulo = String(form.get("titulo") ?? "").trim();
+
+	if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha um arquivo." };
+	if (!titulo) return { erro: "Dê um nome para saber o que é depois." };
+	if (arquivo.size > MAX_BYTES) {
+		return {
+			erro: `O arquivo tem ${Math.round(arquivo.size / 1024 / 1024)} MB. O limite é 20 MB.`,
+		};
+	}
+
+	const recusa = RECUSADOS[arquivo.type];
+	if (recusa !== undefined) return { erro: recusa };
+
+	const extensao = EXTENSAO[arquivo.type];
+	if (tipoDe(arquivo.type) === null || extensao === undefined) {
+		return { erro: "Aceito PDF, Word (.docx), texto e markdown." };
+	}
+
+	/**
+	 * A chave não carrega o nome do arquivo. Chave vaza — aparece em log, em URL,
+	 * em mensagem de erro — e "anamnese-maria-silva.pdf" é o nome de uma pessoa
+	 * num lugar que não tem isolamento de clínica.
+	 */
+	const chave = `acervo/${randomUUID()}.${extensao}`;
+	await arquivos().gravar(chave, new Uint8Array(await arquivo.arrayBuffer()), arquivo.type);
+
+	await comClinica("corpus.write", (tx) =>
+		criarFonte(tx, { especie: "document", titulo, localizador: chave }),
+	);
+	revalidatePath("/base");
+
+	return { feito: "No armazenamento. A leitura começa em alguns segundos." };
 }

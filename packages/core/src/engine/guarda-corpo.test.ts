@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	type Autonomia,
+	avaliarAntesDeCompor,
 	avaliarMensagem,
 	type CodigoDaRegra,
 	type ContextoDaMensagem,
@@ -8,6 +9,7 @@ import {
 	horaLocal,
 	MAX_CHARS,
 	QUANTIDADE_DE_REGRAS,
+	SEM_TEXTO,
 	SEMPRE_MANUAL,
 } from "./guarda-corpo";
 
@@ -255,5 +257,88 @@ describe("não existe bypass", () => {
 	it("autonomia automática não pula regra nenhuma", () => {
 		const v = avaliarMensagem(ctx({ autonomia: "auto", optedOut: true }));
 		expect(v.veredicto).toBe("block");
+	});
+});
+
+describe("o que dá para barrar antes de escrever a mensagem", () => {
+	/**
+	 * Compor é a única etapa cara da noite. Na primeira varredura de verdade,
+	 * 324 mensagens foram escritas e 324 bloqueadas por falta de consentimento —
+	 * cinco minutos e dinheiro real para produzir nada.
+	 */
+	const semCorpo = (over: Partial<ContextoDaMensagem> = {}) => {
+		const { corpo: _corpo, ...resto } = ctx(over);
+		return resto;
+	};
+
+	/**
+	 * O conjunto é a decisão, e é onde o erro entraria: pôr aqui uma regra que
+	 * olha o texto faria o pré-filtro julgar a mensagem vazia que ainda não
+	 * existe — e bloquear a noite inteira por `empty_body`.
+	 */
+	it("só entram no pré-filtro regras que não olham o texto", () => {
+		expect([...SEM_TEXTO].sort()).toEqual([
+			"duplicate_recent",
+			"no_before_after_commercial",
+			"no_consent",
+			"opted_out",
+			"quiet_hours",
+		]);
+	});
+
+	/**
+	 * `money_needs_human` é do mesmo tipo — não olha o texto — e fica fora de
+	 * propósito: ela redireciona, e o card do Radar precisa da mensagem escrita.
+	 */
+	it("a regra que redireciona fica fora", () => {
+		expect(SEM_TEXTO.has("money_needs_human")).toBe(false);
+	});
+
+	it("sem consentimento, barra antes", () => {
+		const v = avaliarAntesDeCompor(semCorpo({ consentiuContato: false }));
+
+		expect(v?.veredicto).toBe("block");
+		expect(v?.motivo).toMatch(/consentimento/i);
+	});
+
+	it("quem pediu para sair, barra antes", () => {
+		expect(avaliarAntesDeCompor(semCorpo({ optedOut: true }))?.veredicto).toBe("block");
+	});
+
+	it("madrugada adia antes, em vez de escrever para guardar", () => {
+		const v = avaliarAntesDeCompor(semCorpo({ quando: new Date("2026-09-01T06:00:00Z") }));
+		expect(v?.veredicto).toBe("defer");
+	});
+
+	/**
+	 * O caminho normal devolve `null`: nada a dizer sem o texto. É o que garante
+	 * que o pré-filtro não decide nada sozinho.
+	 */
+	it("cliente em ordem passa e a mensagem é escrita", () => {
+		expect(avaliarAntesDeCompor(semCorpo())).toBeNull();
+	});
+
+	/**
+	 * **A regra 4.** O pré-filtro não pode liberar: `reroute` de dinheiro tem que
+	 * seguir para a composição, porque o card do Radar precisa do texto.
+	 */
+	it("dinheiro no automático não é decidido antes — a mensagem ainda é escrita", () => {
+		const v = avaliarAntesDeCompor(
+			semCorpo({ especie: "idle_credit", autonomia: "auto", consentiuContato: true }),
+		);
+		expect(v).toBeNull();
+	});
+
+	/**
+	 * O veredicto lista só o que rodou. Dizer que `no_promised_result` passou
+	 * sem haver texto seria uma auditoria mentindo sobre si mesma.
+	 */
+	it("a auditoria não alega ter rodado regra de texto", () => {
+		const v = avaliarAntesDeCompor(semCorpo({ consentiuContato: false }));
+		const codigos = (v?.regras ?? []).map((r) => r.regra);
+
+		expect(codigos).toContain("no_consent");
+		expect(codigos).not.toContain("no_promised_result");
+		expect(codigos).not.toContain("empty_body");
 	});
 });

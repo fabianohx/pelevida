@@ -1,4 +1,4 @@
-import { buscadorWeb, embedderPadrao } from "@pelevia/adapters";
+import { buscadorDoAcervo, buscadorWeb, discoLocal, embedderPadrao } from "@pelevia/adapters";
 import { ingerir } from "@pelevia/core";
 import { clinicasParaVarrer, fontesNaFila, portasDeIngestao, withTenant } from "@pelevia/tenancy";
 
@@ -30,7 +30,22 @@ const INTERVALO_MS = Number(process.env.ACERVO_INTERVALO_MS ?? 10_000);
  */
 const LOTE = Number(process.env.ACERVO_LOTE ?? 5);
 
-const buscar = buscadorWeb();
+/**
+ * O buscador atende as duas espécies que têm endereço.
+ *
+ * `link` é rede, `document` é o armazenamento. Antes só havia o primeiro, e
+ * documento subido pela clínica ficava `pending` para sempre — a fila tinha
+ * consumidor, e o consumidor não sabia ler metade do que entrava.
+ *
+ * O armazenamento é o mesmo do `apps/web`, e a raiz vem da mesma variável: dois
+ * caminhos diferentes fariam a tela gravar num lugar e o worker procurar noutro,
+ * com o sintoma de "o arquivo não está mais no armazenamento" logo depois de o
+ * upload dizer que deu certo.
+ */
+const buscar = buscadorDoAcervo({
+	web: buscadorWeb(),
+	store: discoLocal({ raiz: process.env.STORAGE_DIR ?? ".arquivos" }),
+});
 
 /**
  * O embedder é montado **uma vez**, e a falta dele não derruba o worker.

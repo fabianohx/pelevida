@@ -53,7 +53,7 @@ export interface Oportunidade {
 	validaAte: DiaCivil | null;
 }
 
-function diasEntre(de: DiaCivil, ate: DiaCivil): number {
+export function diasEntre(de: DiaCivil, ate: DiaCivil): number {
 	const dia = 24 * 60 * 60 * 1000;
 	return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / dia);
 }
@@ -269,7 +269,7 @@ export function aniversariantes(
  * comum — senão a cliente nascida em ano bissexto some da fila em três anos de
  * cada quatro.
  */
-function diasAteOAniversario(nascimento: DiaCivil, hoje: DiaCivil): number {
+export function diasAteOAniversario(nascimento: DiaCivil, hoje: DiaCivil): number {
 	const [, mes, dia] = nascimento.split("-").map(Number) as [number, number, number];
 	const anoAtual = Number(hoje.slice(0, 4));
 

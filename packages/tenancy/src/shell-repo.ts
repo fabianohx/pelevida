@@ -37,7 +37,13 @@ export async function contadoresDaShell(
 	 */
 	const { rows } = await sql<{ radar: string; agenda: string; privacidade: string }>`
 		select
-			(select count(*) from opportunities where status = 'open') as radar,
+			-- Filtra por rota junto do status, porque é o filtro exato de lerRadar.
+			-- Sem a rota, o selo conta o que o guarda-corpo bloqueou e o que o teto
+			-- reteve: numa clínica recém-importada o menu dizia 325 e a tela mostrava
+			-- 9. É o bug que o comentário acima descreve, com o número grande o
+			-- bastante para ninguém achar que era arredondamento.
+			(select count(*) from opportunities
+			  where route = 'radar' and status = 'open') as radar,
 			(select count(*) from appointments
 			  where status::text <> all(${sql.val([...FORA_DA_CONTA_DO_DIA])}::text[])
 			    and (starts_at at time zone ${timezone})::date

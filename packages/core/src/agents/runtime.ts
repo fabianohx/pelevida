@@ -21,6 +21,20 @@ import { avaliarChamada, type Capability, ferramentasDe, type Proveniencia } fro
  */
 export const TETO_DE_TOKENS_PADRAO = 50_000;
 
+/**
+ * Quanto uma clínica pode gastar de IA por mês, em milicentavos de dólar.
+ *
+ * Dois dólares. Uma mensagem composta custa cerca de três centésimos de
+ * centavo, e uma revisão de fila algumas dezenas — dá milhares de mensagens por
+ * mês, folgado para a clínica grande e barato contra a mensalidade.
+ *
+ * O número é da **plataforma**, e não tem tela: decisão 14 é preço único, e
+ * teto que a clínica levanta é margem que a plataforma perde sem saber. Quando
+ * ele apertar de verdade em alguma clínica, o que muda é o plano dela, não a
+ * configuração.
+ */
+export const TETO_MENSAL_MILLICENTS = 200_000;
+
 export interface AgenteEmExecucao {
 	id: string;
 	proveniencia: Proveniencia;

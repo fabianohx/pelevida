@@ -7,6 +7,7 @@ import type {
 	LlmProvider,
 	UsoDoModelo,
 } from "@pelevia/ports";
+import { pedidoDaComposicao, SYSTEM_DA_COMPOSICAO } from "../composicao";
 
 /**
  * `LlmProvider` sobre a API da Anthropic.
@@ -80,53 +81,12 @@ export function anthropicLlm(opts: OpcoesDoAdaptador): LlmProvider {
 		async compose(input: ComposeInput): Promise<ComposeResult> {
 			const model = opts.modelPadrao;
 
-			/**
-			 * O prompt de sistema é **fixo** e vem primeiro; o que varia por
-			 * cliente vai na mensagem. É o que permite o cache de prefixo
-			 * funcionar: qualquer byte diferente no prefixo invalida tudo
-			 * depois dele.
-			 */
-			const system =
-				"Você escreve uma mensagem curta de WhatsApp em nome de uma clínica de estética.\n" +
-				"Use apenas os fatos fornecidos. Não invente data, procedimento ou profissional.\n" +
-				"Não prometa resultado — a Resolução CFM 2.336/2023 proíbe.\n" +
-				"Tom adulto e direto, sem entusiasmo de vendedor e sem emoji.\n" +
-				"Responda apenas com o texto da mensagem.";
-
-			const fatos = Object.entries(input.facts)
-				.map(([k, v]) => `- ${k}: ${v}`)
-				.join("\n");
-
-			/**
-			 * As anotações da clínica vão num bloco próprio, e rotuladas como
-			 * anotação. O modelo trata "última visita: há 45 dias" e "quem
-			 * indicou: Marina" de formas diferentes, e deve mesmo: o primeiro é
-			 * conta do sistema, o segundo é alguém tendo digitado aquilo.
-			 */
-			const anotacoes = Object.entries(input.clientFields)
-				.map(([k, v]) => `- ${k}: ${v}`)
-				.join("\n");
-
 			const r = await opts.client.messages.create({
 				model,
 				max_tokens: 1024,
 				cache_control: { type: "ephemeral" },
-				system,
-				messages: [
-					{
-						role: "user",
-						content:
-							`Primeiro nome: ${input.clientFirstName}\n` +
-							`Assunto que pode ser citado: ${input.subject ?? "nenhum — fale de forma geral"}\n` +
-							`Tipo: ${input.kind}\n` +
-							`Tom da clínica: ${input.clinicVoice}\n` +
-							`Limite: ${input.maxChars} caracteres\n\n` +
-							`Fatos permitidos:\n${fatos}` +
-							(anotacoes === ""
-								? ""
-								: `\n\nO que a clínica anotou sobre ela (use se ajudar, ignore se não):\n${anotacoes}`),
-					},
-				],
+				system: SYSTEM_DA_COMPOSICAO,
+				messages: [{ role: "user", content: pedidoDaComposicao(input) }],
 			});
 
 			return {

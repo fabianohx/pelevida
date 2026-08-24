@@ -22,6 +22,8 @@ import * as m0019 from "../../migrations/tenant/0019_painel";
 import * as m0020 from "../../migrations/tenant/0020_embedding_model";
 import * as m0021 from "../../migrations/tenant/0021_client_fields";
 import * as m0022 from "../../migrations/tenant/0022_origem_externa";
+import * as m0023 from "../../migrations/tenant/0023_piloto";
+import * as m0024 from "../../migrations/tenant/0024_relatorio_da_noite";
 
 /**
  * As migrações aplicadas ao `clinic_template` e a cada schema de clínica.
@@ -53,6 +55,8 @@ export const TENANT_MIGRATIONS: Record<string, Migration> = {
 	"0020_embedding_model": m0020,
 	"0021_client_fields": m0021,
 	"0022_origem_externa": m0022,
+	"0023_piloto": m0023,
+	"0024_relatorio_da_noite": m0024,
 };
 
 /** Em ordem. O provisionamento aplica exatamente esta sequência. */

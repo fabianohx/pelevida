@@ -444,3 +444,113 @@ export async function lerCustoPorMes(tx: TenantTx, meses = 6): Promise<CustoDoMe
 		custoMillicents: Number(r.custo),
 	}));
 }
+
+// ── gravar o que o agente gastou ──────────────────────────────────────
+
+/**
+ * O id do agente embutido, criando a linha na primeira vez.
+ *
+ * `agent_runs.agent_id` referencia `agents.id`, então sem esta linha o gestor
+ * roda e não consegue registrar o que gastou — e custo que não é registrado é
+ * custo que não aparece na conta da clínica.
+ *
+ * **Aqui, e não numa migração.** Semear dado numa migração faz todo schema
+ * recém-provisionado nascer não-vazio, e o restore de um export passa a
+ * encontrar a linha do gestor onde esperava um schema limpo: `unique` violado
+ * em `builtin_key`, com a única saída sendo apagar tabelas que são
+ * append-only por gatilho. Estrutura é da migração; a primeira linha é do
+ * primeiro uso.
+ *
+ * `builtin_key` e não o nome: nome é texto que um dia alguém traduz, e a
+ * execução ficaria órfã sem ninguém notar — `agent_runs` só reclama de id
+ * inválido, não de id trocado.
+ */
+export async function garantirAgenteEmbutido(
+	tx: TenantTx,
+	chave: string,
+	nome: string,
+): Promise<string | null> {
+	await sql`
+		insert into agents (provenance, builtin_key, name, prompt, model, enabled)
+		values ('builtin'::agent_provenance, ${chave}, ${nome}, '', null, true)
+		on conflict (builtin_key) do nothing
+	`.execute(tx);
+
+	/**
+	 * O `select` depois do `insert` e não `returning`: com `do nothing` o
+	 * `returning` volta vazio quando a linha já existia, que é o caso comum.
+	 *
+	 * Nulo quer dizer desligado — a clínica pode ter desligado o agente
+	 * embutido, e quem chama trata isso como "não roda", não como erro.
+	 */
+	const { rows } = await sql<{ id: string }>`
+		select id from agents where builtin_key = ${chave} and enabled
+	`.execute(tx);
+	return rows[0]?.id ?? null;
+}
+
+/**
+ * Quanto esta clínica já gastou de IA no mês corrente, em milicentavos.
+ *
+ * O mês é o civil da clínica, e o fuso vem de quem chama: uma execução da
+ * madrugada do dia 1º em São Paulo é do mês novo, e em UTC ainda é do velho —
+ * o que faria o teto do mês fechar um dia adiantado, todo mês.
+ */
+export async function gastoDoMes(tx: TenantTx, fuso: string): Promise<number> {
+	const { rows } = await sql<{ total: string }>`
+		select coalesce(sum(cost_millicents), 0)::text as total
+		from agent_runs
+		where date_trunc('month', started_at at time zone ${fuso})
+		    = date_trunc('month', now() at time zone ${fuso})
+	`.execute(tx);
+	return Number(rows[0]?.total ?? 0);
+}
+
+export interface ExecucaoParaGravar {
+	agentId: string;
+	outcome: "ok" | "budget_exceeded" | "error" | "blocked";
+	tokensIn: number;
+	tokensOut: number;
+	custoMillicents: number;
+	detalhe: Record<string, unknown>;
+	chamadas: ReadonlyArray<{
+		capability: string;
+		args: unknown;
+		permitted: boolean;
+		outcome: string;
+	}>;
+}
+
+/**
+ * Grava a execução e as chamadas que ela tentou.
+ *
+ * **As recusadas entram junto.** Uma chamada bloqueada descartada é sinal
+ * perdido: um prompt de clínica tentando repetidamente alcançar um trilho é
+ * exatamente o que se quer enxergar no log, e é invisível se só o que passou
+ * for gravado.
+ */
+export async function gravarExecucao(tx: TenantTx, e: ExecucaoParaGravar): Promise<string> {
+	const { rows } = await sql<{ id: string }>`
+		insert into agent_runs
+			(agent_id, finished_at, outcome, tokens_in, tokens_out, cost_millicents, detail)
+		values (${e.agentId}, now(), ${e.outcome}, ${e.tokensIn}, ${e.tokensOut},
+		        ${e.custoMillicents}, ${JSON.stringify(e.detalhe)}::jsonb)
+		returning id
+	`.execute(tx);
+
+	const runId = rows[0]?.id as string;
+	if (e.chamadas.length === 0) return runId;
+
+	await sql`
+		insert into agent_tool_calls (run_id, capability, args, permitted, outcome)
+		select ${runId}::uuid, c.capability, c.args::jsonb, c.permitted, c.outcome
+		from unnest(
+			${e.chamadas.map((c) => c.capability)}::text[],
+			${e.chamadas.map((c) => JSON.stringify(c.args ?? {}))}::text[],
+			${e.chamadas.map((c) => c.permitted)}::boolean[],
+			${e.chamadas.map((c) => c.outcome)}::text[]
+		) as c(capability, args, permitted, outcome)
+	`.execute(tx);
+
+	return runId;
+}

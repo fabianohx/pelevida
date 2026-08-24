@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { controlMigrator } from "../../db/src/control/migrations";
 import { contextoDaClinica } from "./accounts";
 import { ensureTemplate, provisionTenant } from "./provision";
+import { lerRadar } from "./radar-repo";
 import { contadoresDaShell } from "./shell-repo";
 
 /**
@@ -184,6 +185,42 @@ describe("os outros três selos", () => {
 
 		const c = await naClinica((tx) => contadoresDaShell(tx, AGORA, FUSO));
 		expect(c.radar).toBe(1);
+	});
+
+	/**
+	 * O selo e a tela têm que dizer o mesmo número.
+	 *
+	 * A varredura noturna grava **toda** oportunidade, inclusive a que o
+	 * guarda-corpo bloqueou e a que o teto reteve — é o que prova que o
+	 * guarda-corpo rodou. Sem filtrar por rota, o menu de uma clínica
+	 * recém-importada dizia 325 e o Radar mostrava 9.
+	 */
+	it("o selo conta o mesmo que a tela mostra: só o que foi para o Radar", async () => {
+		const noRadar = await cliente("No Radar");
+		const bloqueada = await cliente("Bloqueada");
+		const retida = await cliente("Retida");
+
+		await naClinica((tx) =>
+			sql`
+				insert into opportunities
+					(client_id, kind, detected_on, expected_value_cents, return_probability,
+					 score_cents, evidence, route, route_reason, status)
+				values (${noRadar}, 'return_due', ${HOJE}::date, 10000, 0.5, 5000, '{}'::jsonb,
+				        'radar', 'teste', 'open'),
+				       (${bloqueada}, 'return_due', ${HOJE}::date, 10000, 0.5, 5000, '{}'::jsonb,
+				        'dropped', 'sem consentimento', 'open'),
+				       (${retida}, 'return_due', ${HOJE}::date, 10000, 0.5, 5000, '{}'::jsonb,
+				        'held', 'fora do horário', 'open')
+			`.execute(tx),
+		);
+
+		const [selo, tela] = await naClinica(async (tx) => [
+			(await contadoresDaShell(tx, AGORA, FUSO)).radar,
+			(await lerRadar(tx)).length,
+		]);
+
+		expect(selo).toBe(tela);
+		expect(selo).toBe(1);
 	});
 
 	/**

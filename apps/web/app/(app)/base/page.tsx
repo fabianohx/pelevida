@@ -7,7 +7,7 @@ import {
 	lerAcervo,
 } from "@pelevia/tenancy";
 import type { ReactNode } from "react";
-import { AdicionarLink, PromptMestre, Reindexar } from "./formulario";
+import { AdicionarLink, EnviarDocumento, PromptMestre, Reindexar } from "./formulario";
 
 export const metadata = { title: "Base de IA · Pelevia" };
 export const dynamic = "force-dynamic";
@@ -115,7 +115,9 @@ export default async function Base() {
 			<Grupo titulo="Links" fontes={links}>
 				<AdicionarLink />
 			</Grupo>
-			<Grupo titulo="Documentos" fontes={documentos} />
+			<Grupo titulo="Documentos" fontes={documentos}>
+				<EnviarDocumento />
+			</Grupo>
 		</>
 	);
 }

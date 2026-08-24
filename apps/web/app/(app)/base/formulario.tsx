@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { adicionarLink, type Resposta, reindexar, salvarPrompt } from "./actions";
+import { adicionarLink, enviarDocumento, type Resposta, reindexar, salvarPrompt } from "./actions";
 
 const VAZIO: Resposta = {};
 
@@ -31,6 +31,53 @@ export function Reindexar({ sourceId, desabilitado }: { sourceId: string; desabi
 					{resposta.feito}
 				</span>
 			)}
+		</form>
+	);
+}
+
+/**
+ * Sobe um arquivo. O worker extrai o texto em seguida; esta tela só grava.
+ *
+ * O `accept` lista os tipos que sabemos ler, e é conveniência, não validação: o
+ * navegador aceita qualquer coisa se a pessoa insistir, e a conferência de
+ * verdade está na ação e no worker.
+ */
+export function EnviarDocumento() {
+	const [resposta, aoEnviar, rodando] = useActionState(enviarDocumento, VAZIO);
+
+	return (
+		<form action={aoEnviar} className="flex max-w-[620px] flex-col gap-sm">
+			<input name="titulo" placeholder="Tabela de preços 2026" className={CAMPO} required />
+			<input
+				name="arquivo"
+				type="file"
+				accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
+				className={`${CAMPO} file:mr-md file:rounded-full file:border-0 file:bg-surface-soft file:px-md file:py-xs file:text-caption-sm file:text-ink`}
+				required
+			/>
+			<div className="flex items-center gap-md">
+				<button
+					type="submit"
+					disabled={rodando}
+					className="rounded-full bg-primary px-xl py-sm text-caption-sm font-semibold text-on-primary disabled:opacity-40"
+				>
+					{rodando ? "Enviando…" : "Enviar documento"}
+				</button>
+				{resposta.erro && (
+					<span role="alert" className="text-caption-sm text-error">
+						{resposta.erro}
+					</span>
+				)}
+				{resposta.feito && (
+					<span role="status" className="text-caption-sm text-muted">
+						{resposta.feito}
+					</span>
+				)}
+			</div>
+			<p className="mt-0 text-caption-sm text-muted">
+				PDF, Word (.docx), texto ou markdown, até 20 MB. O texto é lido e classificado antes de
+				ficar disponível para os agentes.
+			</p>
 		</form>
 	);
 }

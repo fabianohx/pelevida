@@ -26,7 +26,7 @@ export interface ControlDatabase {
 }
 
 export type DatasourceStatus = "active" | "draining" | "readonly" | "offline";
-export type LlmEngineKind = "anthropic";
+export type LlmEngineKind = "anthropic" | "openai";
 export type LlmEngineStatus = "active" | "retired";
 export type TenantStatus = "active" | "suspended" | "migrating" | "closed";
 export type TenantRole = "owner" | "manager" | "receptionist" | "professional";

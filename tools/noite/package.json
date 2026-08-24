@@ -5,10 +5,13 @@
 	"type": "module",
 	"scripts": {
 		"start": "tsx src/main.ts",
+		"agora": "tsx src/agora.ts",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@pelevia/adapters": "workspace:*",
 		"@pelevia/core": "workspace:*",
+		"@pelevia/ports": "workspace:*",
 		"@pelevia/tenancy": "workspace:*"
 	}
 }

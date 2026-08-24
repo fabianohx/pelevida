@@ -141,6 +141,21 @@ export {
 	type VeredictoDeChamada,
 } from "./agents/capability";
 export {
+	type ContextoDoGestor,
+	filaEmTexto,
+	filaParaOGestor,
+	ID_DO_GESTOR,
+	LEITURA_VAZIA,
+	type LeituraDoGestor,
+	lerVeredicto,
+	MAX_FILA_DO_GESTOR,
+	pedidoDoGestor,
+	type ResultadoDoGestor,
+	rodarGestor,
+	systemDoGestor,
+	TRILHOS_DO_GESTOR,
+} from "./agents/gestor";
+export {
 	type AgenteEmExecucao,
 	type ChamadaRegistrada,
 	centsParaMillicents,
@@ -149,6 +164,7 @@ export {
 	type RegistroDeExecucao,
 	type ResultadoDaExecucao,
 	TETO_DE_TOKENS_PADRAO,
+	TETO_MENSAL_MILLICENTS,
 } from "./agents/runtime";
 export {
 	DIAS_DA_SEMANA,
@@ -399,6 +415,7 @@ export {
 export {
 	type ClinicaNaFila,
 	clinicasNaVez,
+	diaLocal,
 	fraseDaNoiteInteira,
 	HORA_DA_VARREDURA,
 	type LoteDaNoite,
@@ -503,6 +520,8 @@ export {
 	DIAS_DE_POS_PROCEDIMENTO,
 	DIAS_PARA_CREDITO_PARADO,
 	DIAS_PARA_SUMIR,
+	diasAteOAniversario,
+	diasEntre,
 	type EntradaDaVarredura,
 	type EspecieDeOportunidade,
 	JANELA_PRIMEIRA_VISITA_DIAS,
@@ -517,7 +536,13 @@ export {
 	varrer,
 } from "./engine/detectores";
 export {
+	type DadosParaFatos,
+	fatosDaCliente,
+	ultimoServicoPorCliente,
+} from "./engine/fatos";
+export {
 	type Autonomia,
+	avaliarAntesDeCompor,
 	avaliarMensagem,
 	type CodigoDaRegra,
 	type ContextoDaMensagem,
@@ -526,6 +551,7 @@ export {
 	MAX_CHARS,
 	QUANTIDADE_DE_REGRAS,
 	type ResultadoDaRegra,
+	SEM_TEXTO,
 	SEMPRE_MANUAL,
 	SILENCIO_COMECA,
 	SILENCIO_TERMINA,

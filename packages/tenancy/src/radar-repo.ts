@@ -257,3 +257,32 @@ export async function lerEstatisticasLocais(
 		]),
 	);
 }
+
+/**
+ * O relatório do gestor, do dia.
+ *
+ * `on conflict do update` porque a noite pode repetir depois de uma queda, e a
+ * rodada mais nova é a que vale — a anterior morreu antes de terminar.
+ */
+export async function gravarRelatorioDaNoite(
+	tx: TenantTx,
+	dia: string,
+	corpo: string,
+): Promise<void> {
+	await sql`
+		insert into night_reports (day, body) values (${dia}::date, ${corpo})
+		on conflict (day) do update set body = excluded.body, created_at = now()
+	`.execute(tx);
+}
+
+/** O relatório mais recente. Nulo numa clínica onde o gestor ainda não rodou. */
+export async function lerRelatorioDaNoite(
+	tx: TenantTx,
+): Promise<{ dia: string; corpo: string } | null> {
+	const { rows } = await sql<{ dia: string; body: string }>`
+		select to_char(day, 'YYYY-MM-DD') as dia, body
+		from night_reports order by day desc limit 1
+	`.execute(tx);
+	const r = rows[0];
+	return r === undefined ? null : { dia: r.dia, corpo: r.body };
+}

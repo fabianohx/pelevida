@@ -62,6 +62,12 @@ pnpm db:seed:comercial   # estoque, planos, vendas, oportunidades, campos da cli
 pnpm --filter @pelevia/acervo start            # laço, acorda a cada 10s
 pnpm --filter @pelevia/acervo start --uma-vez  # uma rodada e sai
 
+# A varredura noturna: detecta, pontua, o gestor revisa, compõe, guarda-corpo,
+# roteia e grava. `start` é o agendador (acorda de 10 em 10 min e roda quem
+# está às 3h da manhã local); `agora` roda já, que é como se confere.
+pnpm --filter @pelevia/noite start
+pnpm --filter @pelevia/noite agora [tenantId]
+
 # O desenvolvimento usa `pelevia_control_dev`, separado do banco de controle dos
 # testes de integração — eles derrubam o schema do deles. Rodar a integração com
 # o .env.dev carregado apagava a clínica de desenvolvimento inteira; hoje
@@ -91,18 +97,27 @@ simplesmente não existem aqui. `/design` mostra os 60 tokens resolvendo.
 Playwright está configurado mas fora do CI. Antes do primeiro `pnpm test:e2e`:
 `pnpm exec playwright install`.
 
-**Fornecedor de IA** (decidido em 2026-08-23, ver `DECISOES.md`):
+**Fornecedor de IA** (embedding decidido em 2026-08-23, chat em 2026-08-24; ver `DECISOES.md`):
 
 | Variável | Para quê |
 |---|---|
 | `EMBEDDING_BASE_URL` · `EMBEDDING_MODEL` · `PELEVIA_SECRET_EMBEDDING` | OpenAI `text-embedding-3-small`. Escolha de **plataforma** |
 | `LLM_ENGINE_PADRAO` | Qual linha de `llm_engines` atende quem tem `tenants.llm_engine_id` nulo |
-| `PELEVIA_SECRET_ANTHROPIC` | Chave do `secret_ref` do motor de chat |
+| `PELEVIA_SECRET_OPENAI` | Chave do `secret_ref` do motor `openai-mini` — o padrão da frota |
+| `PELEVIA_SECRET_ANTHROPIC` | Chave do `secret_ref` do motor `anthropic-haiku` |
+| `STORAGE_DIR` | Onde os documentos do acervo são gravados. Disco, por enquanto |
 
 O motor de chat é **por clínica e escolhido pela plataforma**: catálogo em
 `llm_engines`, ponteiro em `tenants.llm_engine_id`, nulo caindo no padrão. Não
 existe tela — a decisão 14 é preço único, e botão que gasta dinheiro da
 plataforma não fica na mão de quem não paga a conta.
+
+Dois adaptadores, e `kind` decide qual sai: `anthropic` (SDK) e `openai`, que é
+o **formato** `POST /chat/completions` — o mesmo da OpenAI, do GLM, do Kimi e de
+um servidor local. Trocar de fornecedor dentro do formato é mudar `base_url`. O
+padrão da frota é `gpt-5.4-mini`; uma mensagem composta custa 0,029 centavo de
+dólar, e o teto por clínica é de dois dólares por mês
+(`TETO_MENSAL_MILLICENTS`).
 
 A dimensão do embedding **não** é variável de ambiente. 1536 está no tipo e na
 coluna; trocar de modelo é migração de schema mais reprocessamento do acervo.

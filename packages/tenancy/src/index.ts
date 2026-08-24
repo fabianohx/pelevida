@@ -66,11 +66,15 @@ export {
 	type EspecieDeFonte,
 	type EstadoDaFonte,
 	type ExecucaoNoLog,
+	type ExecucaoParaGravar,
 	editarAgente,
 	type FonteDaFila,
 	type FonteDoAcervo,
 	type FonteParaCriar,
 	fontesNaFila,
+	garantirAgenteEmbutido,
+	gastoDoMes,
+	gravarExecucao,
 	lerAcervo,
 	lerAgentes,
 	lerCustoPorMes,
@@ -324,8 +328,10 @@ export {
 	enfileirarMensagem,
 	gravarMensagem,
 	gravarOportunidade,
+	gravarRelatorioDaNoite,
 	lerEstatisticasLocais,
 	lerRadar,
+	lerRelatorioDaNoite,
 	lerResumoDaNoite,
 	type OportunidadeParaGravar,
 	type ResumoDaNoite,
@@ -341,6 +347,16 @@ export {
 } from "./schema-name";
 export { type TenancyDeps, type TenantTx, type WithTenantOpts, withTenant } from "./session";
 export { contadoresDaShell } from "./shell-repo";
+export {
+	contarNoites,
+	type DadosDaComposicao,
+	type DadosParaGuardaCorpo,
+	type EntradaLida,
+	lerDadosDaComposicao,
+	lerDadosParaGuardaCorpo,
+	lerEntradaDaVarredura,
+	lerPromptMestre,
+} from "./varredura-repo";
 export {
 	cancelarVenda,
 	gravarVenda,

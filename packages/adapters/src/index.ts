@@ -1,5 +1,15 @@
 export { anthropicLlm, type OpcoesDoAdaptador, type PrecoPorMilhao } from "./anthropic/llm";
 export { asaas, type OpcoesDoAsaas } from "./asaas";
+export { pedidoDaComposicao, SYSTEM_DA_COMPOSICAO } from "./composicao";
+export {
+	DocumentoIlegivelError,
+	extrairTexto,
+	RECUSADOS,
+	TIPOS_ACEITOS,
+	type TipoDeDocumento,
+	tipoDe,
+} from "./documento";
+export { buscadorDoAcervo, type OpcoesDoBuscadorDeAcervo } from "./documento/buscador";
 export {
 	EmbedderIndisponivelError,
 	embedder,
@@ -10,6 +20,14 @@ export { EmbedderNaoConfiguradoError, embedderPadrao } from "./embedder/padrao";
 export { discoLocal, type OpcoesDoDisco } from "./filesystem-store";
 export { focusNfe, type OpcoesDoFocus } from "./focus-nfe";
 export { googleCalendar, type OpcoesDoGoogle, type Transporte } from "./google-calendar";
+export { llmDoMotor, type MotorParaProvider, MotorSemAdaptadorError } from "./motor";
+export {
+	nomeDeOpenAI,
+	nomeParaOpenAI,
+	type OpcoesDoChat,
+	openaiLlm,
+	type TransporteDeChat,
+} from "./openai/llm";
 export { systemClock } from "./system-clock";
 export {
 	buscadorWeb,
