@@ -110,3 +110,29 @@ export async function contextoDaClinica(
 		uf: r.state,
 	};
 }
+
+/**
+ * O nome de uma clínica ativa, sem sessão.
+ *
+ * Existe para a página pública de consentimento, que é o único lugar do produto
+ * onde alguém de fora precisa saber de quem é o convite. Devolve **só o nome**:
+ * é o mínimo para a pessoa reconhecer quem está perguntando, e nada mais
+ * atravessa a fronteira sem alguém logado.
+ *
+ * `null` para clínica inexistente **e** para clínica inativa, a mesma resposta
+ * de propósito: distinguir as duas conta a quem enumera ids que aquele existiu.
+ */
+export async function nomeDaClinicaAtiva(
+	tenantId: string,
+	control: Kysely<ControlDatabase> = controlDb(),
+): Promise<string | null> {
+	if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return null;
+
+	const r = await control
+		.selectFrom("tenants")
+		.select(["name", "status"])
+		.where("id", "=", tenantId)
+		.executeTakeFirst();
+
+	return r?.status === "active" ? r.name : null;
+}

@@ -1,5 +1,5 @@
 import { type Action, assertCan, type Role } from "@pelevia/core";
-import { contextoDaClinica, type TenantTx, withTenant } from "@pelevia/tenancy";
+import { contextoDaClinica, nomeDaClinicaAtiva, type TenantTx, withTenant } from "@pelevia/tenancy";
 import { redirect } from "next/navigation";
 import { lerSessao } from "./session";
 
@@ -55,4 +55,44 @@ export async function comClinica<T>(
 	const ctx = await exigirClinica();
 	assertCan(ctx.role, action);
 	return withTenant(ctx.tenantId, (tx) => fn(tx, ctx));
+}
+
+/**
+ * O portão de quem não tem sessão, mas tem um convite.
+ *
+ * Existe um caso — um só — em que alguém de fora precisa alcançar o dado de uma
+ * clínica: a página de consentimento de contato, que a cliente abre por um link
+ * que só ela recebeu. Não há login a exigir; há um segredo a apresentar.
+ *
+ * Sem este portão, essa página chamaria `withTenant` com uma string vinda da
+ * URL, e a única coisa entre um id chutado e uma transação aberta seria o
+ * cuidado de quem escreveu a página. Aqui a checagem mora num lugar:
+ *
+ * 1. o id tem que ter forma de UUID — o `nomeDaClinicaAtiva` recusa antes de ir
+ *    ao banco;
+ * 2. a clínica tem que existir e estar **ativa**;
+ * 3. clínica inexistente e clínica suspensa devolvem `null` igual, porque
+ *    distinguir conta a quem enumera ids que aquele existiu.
+ *
+ * **Este portão não concede nada.** Quem chama continua responsável pelo
+ * segredo — o token — e é ele que decide de qual cliente é a linha. O que este
+ * portão garante é só que a transação abre na clínica certa, ou não abre.
+ */
+export async function comConvite<T>(
+	tenantId: string,
+	fn: (tx: TenantTx, clinica: string) => Promise<T>,
+): Promise<T | null> {
+	const clinica = await nomeDaClinicaAtiva(tenantId);
+	if (clinica === null) return null;
+
+	try {
+		return await withTenant(tenantId, (tx) => fn(tx, clinica));
+	} catch {
+		/**
+		 * Clínica no catálogo e shard fora. Devolve `null` como as outras falhas:
+		 * quem chama mostra "peça um link novo", que é a única coisa acionável
+		 * para quem está do outro lado.
+		 */
+		return null;
+	}
 }

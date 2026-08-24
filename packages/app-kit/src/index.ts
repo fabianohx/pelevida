@@ -6,7 +6,7 @@
  * diverge é sempre a que ninguém está lendo.
  */
 
-export { type Contexto, comClinica, exigirClinica, exigirSessao } from "./guard";
+export { type Contexto, comClinica, comConvite, exigirClinica, exigirSessao } from "./guard";
 export {
 	abrirSessao,
 	COOKIE,

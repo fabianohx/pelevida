@@ -8,17 +8,24 @@
 # clínica errada — ou em nenhuma.
 #
 # A regra: todo `route.ts` sob apps/*/app e toda Server Action tem que usar
-# `comClinica`, `exigirClinica`, `exigirSessao` — ou `comoProfissional`, o
-# portão do app da profissional, que é conferido logo abaixo para garantir que
-# ele mesmo passa por `exigirClinica`. A exceção é o próprio fluxo de
-# autenticação, que por definição roda antes de haver clínica.
+# `comClinica`, `exigirClinica`, `exigirSessao` — ou um dos dois portões
+# derivados, cada um conferido logo abaixo para garantir que ele próprio faz o
+# que promete:
+#
+#   comoProfissional  o app da profissional; passa por `exigirClinica`
+#   comConvite        a página pública de consentimento; não há sessão a exigir,
+#                     então o que ele tem que fazer é recusar id de clínica
+#                     inválido ou inativo antes de abrir transação
+#
+# A exceção é o próprio fluxo de autenticação, que por definição roda antes de
+# haver clínica.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
 falhas=()
 
-PORTOES='comClinica|exigirClinica|exigirSessao|comoProfissional'
+PORTOES='comClinica|exigirClinica|exigirSessao|comoProfissional|comConvite'
 
 # 0) Um portão derivado só vale se ele próprio passar pelo portão de base.
 #
@@ -30,6 +37,16 @@ derivado="apps/pro/lib/pro.ts"
 # parecido, e grep frouxo aqui é grep que não protege nada.
 if [ -f "$derivado" ] && ! grep -qE 'exigirClinica\(' "$derivado"; then
   falhas+=("$derivado (portão derivado que não passa por exigirClinica)")
+fi
+
+# `comConvite` é o portão de quem não tem sessão. Ele não pode exigir login —
+# não há — então o que o faz um portão é recusar clínica inexistente ou
+# inativa antes de abrir a transação. Sem esta linha, aceitá-lo na lista acima
+# seria só alargar o grep até ele não proteger nada.
+convite="packages/app-kit/src/guard.ts"
+if grep -qE 'export async function comConvite' "$convite" \
+   && ! grep -qE 'nomeDaClinicaAtiva\(' "$convite"; then
+  falhas+=("$convite (comConvite abre transação sem conferir se a clínica existe e está ativa)")
 fi
 
 # 1) Route handlers

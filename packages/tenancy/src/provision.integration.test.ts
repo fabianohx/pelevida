@@ -150,6 +150,7 @@ describe("provisionamento", () => {
 			"clients",
 			"clinical_attachments",
 			"clinical_records",
+			"consent_links",
 			"dashboard_widgets",
 			"data_subject_requests",
 			"document_templates",

@@ -748,6 +748,21 @@ export {
 	podeReceberMensagem,
 	type VeredictoDeContato,
 } from "./privacy/consentimento";
+export {
+	CONFIRMACAO,
+	type DecisaoDeContato,
+	DIAS_DE_VALIDADE,
+	type EstadoDoLink,
+	ehDecisao,
+	estadoDoLink,
+	type LinkNovo,
+	type LinkParaAvaliar,
+	mesmoToken,
+	novoLink,
+	RECADO,
+	resumoDoToken,
+	urlDoLink,
+} from "./privacy/link-de-consentimento";
 export { limparParaPrompt } from "./privacy/prompt";
 export {
 	ANOS_RETENCAO_PRONTUARIO,

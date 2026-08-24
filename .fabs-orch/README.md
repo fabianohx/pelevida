@@ -52,6 +52,11 @@ pnpm db:seed             # uma clínica, um login e o motor de IA padrão
 pnpm db:seed:agenda      # um dia de agenda para conferir a tela
 pnpm db:seed:comercial   # estoque, planos, vendas, oportunidades, campos da cliente
 
+# Consentimento de contato: /privacidade, botão "Gerar links".
+# Baixa uma planilha com um link por cliente; ela abre e decide. O link é
+# público (/c/<clinica>/<token>) e o token só existe nessa planilha — o banco
+# guarda o resumo dele.
+
 # Trazer uma clínica de verdade do Belle: /inicio/importar, na tela.
 # Roda quantas vezes quiser — a reconciliação é por `source` + `external_id`.
 # Os exports de exemplo estão em tmp/spreadsheets/.

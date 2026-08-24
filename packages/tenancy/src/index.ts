@@ -22,6 +22,7 @@ export {
 	type ContextoDaClinica,
 	contextoDaClinica,
 	findAccountByEmail,
+	nomeDaClinicaAtiva,
 	tenantsForUser,
 } from "./accounts";
 export {
@@ -144,6 +145,15 @@ export {
 	type ResultadoDaVendaDeCombo,
 	venderCombo,
 } from "./combo-repo";
+export {
+	acharLink,
+	gerarLinks,
+	type LinkEncontrado,
+	type LinkGerado,
+	type PlacarDoConsentimento,
+	placarDoConsentimento,
+	registrarDecisao,
+} from "./consentimento-repo";
 export {
 	closeControlDb,
 	controlDb,

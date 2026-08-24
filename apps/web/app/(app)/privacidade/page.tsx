@@ -1,5 +1,6 @@
 import { comClinica } from "@pelevia/app-kit";
-import { ANOS_RETENCAO_PRONTUARIO } from "@pelevia/core";
+import { ANOS_RETENCAO_PRONTUARIO, DIAS_DE_VALIDADE } from "@pelevia/core";
+import { placarDoConsentimento } from "@pelevia/tenancy";
 import { Pedidos } from "./pedidos";
 
 export const metadata = { title: "Privacidade · Pelevia" };
@@ -12,7 +13,8 @@ const TIPO: Record<string, string> = {
 };
 
 export default async function Privacidade() {
-	const { clientes, pedidos } = await comClinica("lgpd.handleRequest", async (tx) => ({
+	const { clientes, pedidos, placar } = await comClinica("lgpd.handleRequest", async (tx) => ({
+		placar: await placarDoConsentimento(tx),
 		clientes: await tx
 			.selectFrom("clients")
 			.select(["id", "name", "anonymized_at"])
@@ -36,6 +38,8 @@ export default async function Privacidade() {
 				identificador é apagado e o histórico clínico continua guardado sem dono — e a tela diz qual
 				dos dois aconteceu.
 			</p>
+
+			<Consentimento placar={placar} />
 
 			<Pedidos
 				clientes={clientes.map((c) => ({
@@ -78,5 +82,79 @@ export default async function Privacidade() {
 				</tbody>
 			</table>
 		</>
+	);
+}
+
+/**
+ * O consentimento de contato, e como consegui-lo.
+ *
+ * Fica aqui e não em Clientes porque a pergunta é jurídica antes de ser
+ * operacional: o que a tela precisa mostrar não é "quem autorizou", é **quantos
+ * ainda não**, que é o número que explica um Radar vazio numa clínica que
+ * acabou de importar mil e quinhentas fichas.
+ */
+function Consentimento({
+	placar,
+}: {
+	placar: {
+		autorizados: number;
+		semConsentimento: number;
+		recusaram: number;
+		aguardando: number;
+		semTelefone: number;
+	};
+}) {
+	const podeGerar = placar.semConsentimento > 0;
+
+	return (
+		<section className="mt-section max-w-[860px]">
+			<h2 className="m-0 mb-xs text-display-sm font-medium text-ink">Autorização de contato</h2>
+			<p className="mb-lg mt-0 max-w-[62ch] text-body-sm text-ink-body">
+				Nenhuma mensagem sai para quem não autorizou — nem lembrete, nem aniversário. Sistema antigo
+				não exporta essa autorização, então quem veio de importação chega sem ela. O jeito de
+				conseguir é perguntar: cada cliente recebe um link próprio, válido por {DIAS_DE_VALIDADE}{" "}
+				dias, e a resposta dela fica registrada com data.
+			</p>
+
+			<dl className="m-0 flex flex-wrap gap-xl">
+				<Numero rotulo="Autorizaram" valor={placar.autorizados} />
+				<Numero rotulo="Ainda não perguntamos" valor={placar.semConsentimento} />
+				<Numero rotulo="Link enviado, sem resposta" valor={placar.aguardando} />
+				<Numero rotulo="Disseram não" valor={placar.recusaram} />
+				<Numero rotulo="Sem telefone" valor={placar.semTelefone} />
+			</dl>
+
+			{/*
+			 * Um `POST`, e não um link: a chamada emite os links, e emitir é
+			 * escrever. O arquivo baixa na mesma resposta porque o token só existe
+			 * uma vez — o banco guarda o resumo, e o valor cru morre com o request.
+			 */}
+			<form method="post" action="/privacidade/links" className="mt-xl">
+				<button
+					type="submit"
+					disabled={!podeGerar}
+					className="h-row-roomy rounded-sm bg-primary px-xl text-body-sm font-semibold
+					           text-on-primary disabled:opacity-40"
+				>
+					{podeGerar
+						? `Gerar links para ${placar.semConsentimento}`
+						: "Ninguém para perguntar agora"}
+				</button>
+				<p className="mb-0 mt-md max-w-[62ch] text-caption-sm text-muted">
+					Baixa uma planilha com nome, telefone e o link de cada uma. O link aparece{" "}
+					<strong>uma vez</strong> — depois disso o sistema guarda só o resumo dele, como senha.
+					Guarde a planilha até terminar de enviar.
+				</p>
+			</form>
+		</section>
+	);
+}
+
+function Numero({ rotulo, valor }: { rotulo: string; valor: number }) {
+	return (
+		<div>
+			<dt className="text-micro font-medium text-muted">{rotulo}</dt>
+			<dd className="m-0 mt-xs text-display-sm font-medium tabular-nums text-ink">{valor}</dd>
+		</div>
 	);
 }

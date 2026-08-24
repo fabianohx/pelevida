@@ -103,6 +103,36 @@ Duas coisas que parecem detalhe e não são:
   pelo filtro de composição. Duas listas divergem, e a que diverge é sempre a que
   ninguém está lendo.
 
+## Ao mexer em consentimento de contato
+
+`packages/core/src/privacy/consentimento.ts` é a **regra** — quem pode receber
+mensagem, e em que ordem os bloqueios valem. `link-de-consentimento.ts` é o
+outro lado: como alguém que ainda não autorizou passa a ter autorizado. Os dois
+se encontram em `clients.consent_contact`, e só o link a escreve.
+
+- **Consentimento não se importa nem se assume.** O Belle não exporta a coluna,
+  então a base chega inteira sem ela. Não existe botão honesto de "marcar todo
+  mundo"; existe perguntar.
+- **`opted_out_at` não volta a nulo** — um gatilho de `0018_channels` recusa. O
+  "sim" de um link antigo é registrado e **não** desfaz um opt-out posterior;
+  `podeReceberMensagem` põe opt-out acima de tudo, e a página confirma o que de
+  fato vale.
+- **Recusa vira opt-out, não ausência de consentimento.** Sem consentimento é
+  "ainda não perguntamos" e permite perguntar de novo; opt-out é "ela disse
+  não".
+- **O token é guardado como resumo**, nunca cru: link aparece em log, em
+  histórico e na prévia do WhatsApp. Ele sai para a planilha uma vez e morre com
+  o request — por isso gerar e exportar são o mesmo clique.
+- **A página pública não mostra nada da pessoa, nem o primeiro nome.** Link é
+  encaminhado.
+
+## Ao criar rota nova em `apps/`
+
+Não existe middleware. A autenticação do `apps/web` mora no layout de
+`app/(app)/`, e **tudo fora desse grupo é servido sem sessão**. `pnpm
+lint:rota-publica` tem a lista fixa do que pode ser público, com o motivo de
+cada uma; acrescentar é uma decisão escrita, esquecer é um erro que o CI pega.
+
 ## Ao rodar o motor
 
 `tools/noite` é o processo, `tools/noite/src/varrer.ts` é a costura, e

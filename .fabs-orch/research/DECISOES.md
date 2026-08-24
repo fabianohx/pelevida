@@ -730,3 +730,92 @@ Um `export const MAX_BYTES` na ação do acervo. Compila, passa no `tsc`, passa 
 Biome, e derruba a página em tempo de execução — não é regra do TypeScript, é do
 Next, e nenhuma das duas ferramentas a conhece. `pnpm lint:use-server` agora
 recusa.
+
+## Consentimento de contato por link (2026-08-24)
+
+A noite ligada expôs o que faltava: `clients.consent_contact` era lido em cinco
+lugares e **escrito em nenhum**, fora a anonimização, que só o apaga. Numa base
+importada do Belle — que não exporta essa coluna — o motor detectava 324
+oportunidades e bloqueava as 324.
+
+Duas formas de resolver estavam na mesa. **A**: um botão na ficha da cliente,
+meio dia de trabalho, resolve o caso do balcão. **B**: um link que a própria
+pessoa abre e decide. O Fabiano escolheu B, e é a que dá prova de verdade — o
+art. 8º §1º da LGPD pede demonstrar o consentimento, não afirmar que ele existe.
+
+### O desenho
+
+`/c/<tenantId>/<token>`, público, fora de `(app)`. A clínica vai na **URL**
+porque a página não tem sessão para dizer de quem é o token; a alternativa era
+uma tabela de roteamento no banco de controle, com o mesmo token repetido em
+dois lugares e duas chances de divergirem.
+
+O token é 32 bytes aleatórios e **o banco guarda o resumo**, como senha. Link
+aparece em log de servidor, em histórico de navegador e na prévia do WhatsApp.
+Ele sai para a planilha uma vez e morre com o request — por isso gerar e
+exportar são o mesmo `POST`, e não dois botões.
+
+### Quatro decisões que parecem detalhe
+
+- **A página não mostra nada da pessoa, nem o primeiro nome.** Link é
+  encaminhado: vai para o grupo da família, para o print no trabalho, para o
+  telefone que trocou de dono. Um "Olá, Ana" conta a quem abriu que a Ana é
+  cliente daquela clínica, e clínica de estética é onde isso não é trivial.
+- **Token expirado e token inexistente dizem a mesma frase.** Distinguir conta a
+  quem enumera endereços que aquele já foi válido, e não ajuda quem chegou pelo
+  link certo — para essa pessoa o caminho é o mesmo.
+- **Os dois botões têm o mesmo peso.** Uma página onde o "não" é um link cinza
+  no rodapé colhe o número em vez da resposta, e a LGPD chama isso de
+  consentimento viciado.
+- **Recusa vira opt-out**, não ausência de consentimento. Sem consentimento é
+  "ainda não perguntamos" e permite perguntar de novo; opt-out é "ela disse
+  não". Tratar as duas igual manda um segundo link para quem acabou de recusar.
+
+### O que o banco já sabia e eu não
+
+`registrarDecisao` escrevia `opted_out_at = null` no caminho do "sim" — uma
+gentileza para quem mudasse de ideia. Um gatilho de `0018_channels` recusa:
+*"opted_out_at não volta a ser nulo: quem pediu para sair, saiu."*
+
+A regra do banco está certa e é mais forte que a minha linha. O "sim" de um link
+antigo agora é **registrado** — a resposta aconteceu — e **não** desfaz um
+opt-out posterior. `acharLink` devolve `saiu` junto para a página confirmar o que
+de fato vale, e não o que o botão dizia. É o único ponto do produto onde a
+decisão registrada e o efeito dela divergem, e ele tem teste.
+
+### `comConvite`: o portão de quem não tem sessão
+
+A guarda `check-tenant-guard.sh` recusou a ação pública — "server action sem
+portão" — e estava certa em perguntar. A resposta não foi abrir exceção para o
+arquivo, e sim dar nome à categoria.
+
+`comConvite(tenantId, fn)` em `@pelevia/app-kit` é o terceiro portão, ao lado
+de `comClinica` e `comoProfissional`. Ele não exige login porque não há; o que
+o faz um portão é recusar id malformado e clínica inativa **antes** de abrir a
+transação, e devolver `null` igual nos três casos de falha. A guarda o aceita e
+confere que ele próprio chama `nomeDaClinicaAtiva` — mesmo padrão com que ela já
+conferia que `comoProfissional` passa por `exigirClinica`.
+
+Sem isso, a página chamaria `withTenant` com uma string vinda da URL, e a única
+coisa entre um id chutado e uma transação aberta seria o cuidado de quem
+escreveu a página.
+
+### Guarda nova: rota pública é decisão
+
+Não existe middleware neste projeto. A autenticação do `apps/web` mora no layout
+de `app/(app)/`, e criar um diretório fora dele publica a tela na internet — o
+sintoma é silêncio, porque a página funciona.
+
+`pnpm lint:rota-publica` tem a lista fixa, com o motivo de cada entrada.
+Escrevendo-a, apareceram duas rotas do `apps/pro` que eu não conhecia: `(pro)`,
+que não tem layout de grupo e depende de cada arquivo chamar `comoProfissional`,
+e `arquivo/`, que serve foto clínica e confere a clínica da sessão contra o
+prefixo da chave. As duas estão protegidas — mas pela forma frágil, a que depende
+de alguém lembrar, e agora isso está escrito.
+
+### E um erro meu
+
+Escrevi o módulo novo por cima de `privacy/consentimento.ts`, que já existia e
+já continha a regra lida por quatro lugares. Recuperado do git; o módulo novo
+virou `link-de-consentimento.ts`. O nome genérico foi o convite — "consentimento"
+descreve tanto a regra quanto o mecanismo.
