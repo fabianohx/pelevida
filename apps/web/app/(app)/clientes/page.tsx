@@ -1,5 +1,7 @@
 import { comClinica, exigirSessao } from "@pelevia/app-kit";
-import { lerGradeDeClientes, lerPreferencia } from "@pelevia/tenancy";
+import type { DefinicaoDeCampo } from "@pelevia/core";
+import { can } from "@pelevia/core";
+import { lerDefinicoes, lerGradeDeClientes, lerPreferencia } from "@pelevia/tenancy";
 import { CHAVE_DA_PREFERENCIA, limparPreferencia } from "./colunas";
 import { Grade } from "./grade";
 
@@ -16,10 +18,19 @@ export const metadata = { title: "Clientes · Pelevia" };
 export default async function Clientes() {
 	const sessao = await exigirSessao();
 
-	const [linhas, preferencia] = await Promise.all([
-		comClinica("registry.read", (tx) => lerGradeDeClientes(tx)),
+	/**
+	 * As definições e as linhas saem da **mesma** transação. Lidas em duas, uma
+	 * clínica que arquiva um campo entre as duas leituras produziria uma coluna
+	 * sem célula ou uma célula sem coluna.
+	 */
+	const [dados, preferencia] = await Promise.all([
+		comClinica("registry.read", async (tx, ctx) => {
+			const definicoes = await lerDefinicoes(tx, { podeClinico: can(ctx.role, "clinical.read") });
+			return { definicoes, linhas: await lerGradeDeClientes(tx, definicoes) };
+		}),
 		lerPreferencia(sessao.userId, CHAVE_DA_PREFERENCIA),
 	]);
+	const { definicoes, linhas } = dados;
 
 	const semSinal = linhas.every((l) => l.sinal === null);
 
@@ -42,7 +53,11 @@ export default async function Clientes() {
 				</p>
 			) : null}
 
-			<Grade linhas={linhas} preferencia={limparPreferencia(preferencia)} />
+			<Grade
+				linhas={linhas}
+				preferencia={limparPreferencia(preferencia, definicoes)}
+				definicoes={definicoes as DefinicaoDeCampo[]}
+			/>
 		</>
 	);
 }

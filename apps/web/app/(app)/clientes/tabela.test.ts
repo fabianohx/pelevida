@@ -28,6 +28,7 @@ function cliente(p: Partial<ResumoDaCliente> & { id: string }): ResumoDaCliente 
 		sinal: null,
 		sinalValorCents: 0,
 		sinalProbabilidade: null,
+		campos: {},
 		...p,
 	};
 }

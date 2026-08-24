@@ -1,5 +1,11 @@
-import type { ResumoDaCliente } from "@pelevia/core/browser";
-import { emReais, formatCPF, formatPhoneBR, ROTULO_DA_ESPECIE } from "@pelevia/core/browser";
+import type { DefinicaoDeCampo, ResumoDaCliente } from "@pelevia/core/browser";
+import {
+	emReais,
+	formatCPF,
+	formatPhoneBR,
+	ROTULO_DA_ESPECIE,
+	textoDoValor,
+} from "@pelevia/core/browser";
 import {
 	columnFacetingFeature,
 	columnFilteringFeature,
@@ -18,6 +24,7 @@ import {
 	tableFeatures,
 } from "@tanstack/react-table";
 import Link from "next/link";
+import { idDaColuna } from "./colunas";
 
 /**
  * A definição da tabela, separada do componente.
@@ -180,3 +187,47 @@ export const colunas = helper.columns([
 		cell: (c) => <span className="tabular-nums">{emReais(c.getValue())}</span>,
 	}),
 ]);
+
+/**
+ * As colunas dos campos personalizados.
+ *
+ * Montadas a partir das definições, e não escritas à mão, porque a lista muda
+ * quando a clínica mexe nos campos — e a alternativa seria uma coluna
+ * cadastrada em Cadastros que nunca aparece na grade.
+ *
+ * `escolha` ganha faceta e as outras não. Faceta sobre um campo de texto livre
+ * numa clínica de cinco mil pessoas são cinco mil botões; sobre uma lista de
+ * seis opções é o filtro mais útil da tela.
+ */
+export function colunasDeCampos(definicoes: readonly DefinicaoDeCampo[]) {
+	return definicoes
+		.filter((d) => !d.arquivadoEm)
+		.map((d) =>
+			/**
+			 * O tipo do valor é `unknown` de propósito. As colunas fixas são montadas
+			 * com acessores tipados e as dinâmicas não podem ser — e `ColumnDef` é
+			 * invariante no tipo do valor, então uma lista com as duas só compila se
+			 * as dinâmicas nascerem no tipo mais largo.
+			 */
+			helper.accessor((l: ResumoDaCliente): unknown => l.campos[d.id] ?? null, {
+				id: idDaColuna(d.id),
+				header: d.rotulo,
+				size: 150,
+				...(d.tipo === "escolha" ? { filterFn: "umDosMarcados" as const } : {}),
+				cell: (c: { getValue: () => unknown }) => {
+					const v = c.getValue();
+					if (v === null || v === undefined) return <span className="text-muted-soft">—</span>;
+					return (
+						<span className={d.tipo === "numero" ? "tabular-nums" : undefined}>
+							{textoDoValor(d, v as string | number)}
+						</span>
+					);
+				},
+			}),
+		);
+}
+
+/** As facetáveis, para a tela saber quais filtros desenhar. */
+export function camposComFaceta(definicoes: readonly DefinicaoDeCampo[]) {
+	return definicoes.filter((d) => !d.arquivadoEm && d.tipo === "escolha");
+}

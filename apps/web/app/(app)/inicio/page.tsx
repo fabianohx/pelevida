@@ -22,12 +22,32 @@ export default async function Inicio() {
 		<>
 			<h1 className="text-display-xl font-semibold tracking-[-0.4px] m-0">Começar</h1>
 			<p className="text-body-sm text-ink-body mt-md max-w-[62ch]">
-				Três passos. O terceiro é como levar tudo embora — ele está aqui no primeiro dia de
+				Quatro passos. O último é como levar tudo embora — ele está aqui no primeiro dia de
 				propósito.
 			</p>
 
+			{/*
+			  Trazer o Belle vem antes do catálogo: quem já tem clínica rodando não
+			  quer semear uma lista genérica por cima do que já é dela.
+			*/}
 			<section className="mt-section max-w-[720px]">
-				<h2 className="text-display-sm font-medium text-ink m-0">1. O catálogo</h2>
+				<h2 className="text-display-sm font-medium text-ink m-0">1. Trazer o que já existe</h2>
+				<p className="text-body-sm text-ink-body mt-sm">
+					Se a clínica usa o Belle, dá para trazer clientes, atendimentos e vendas para cá. Quantas
+					vezes quiser — quem já veio é atualizado, não duplicado.
+				</p>
+				<Link
+					href="/inicio/importar"
+					className="inline-flex items-center h-row-roomy px-xl mt-md rounded-sm border
+					           border-hairline text-body-sm text-ink hover:border-border-strong
+					           transition-colors"
+				>
+					Trazer do Belle
+				</Link>
+			</section>
+
+			<section className="mt-section max-w-[720px]">
+				<h2 className="text-display-sm font-medium text-ink m-0">2. O catálogo</h2>
 				<p className="text-body-sm text-ink-body mt-sm">
 					Uma lista de serviços comuns de estética avançada, para a clínica não começar do zero.
 					Preço e intervalo entram para conferência.
@@ -37,7 +57,7 @@ export default async function Inicio() {
 
 			<section className="mt-section max-w-[860px]">
 				<h2 className="text-display-sm font-medium text-ink m-0">
-					2. Conferir os intervalos
+					3. Conferir os intervalos
 					{paraRevisar.length > 0 ? (
 						<span className="text-caption-sm text-muted font-normal ml-md tabular-nums">
 							{paraRevisar.length} para conferir
@@ -70,7 +90,7 @@ export default async function Inicio() {
 			</section>
 
 			<section className="mt-section max-w-[720px]">
-				<h2 className="text-display-sm font-medium text-ink m-0">3. Levar tudo embora</h2>
+				<h2 className="text-display-sm font-medium text-ink m-0">4. Levar tudo embora</h2>
 				<p className="text-body-sm text-ink-body mt-sm">
 					Um arquivo com <strong className="font-medium">tudo</strong>: clientes, atendimentos,
 					vendas, prontuário, documentos assinados. Grátis, sem pedir para ninguém, agora. É o mesmo

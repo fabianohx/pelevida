@@ -11,6 +11,8 @@ import { acharNaoCasados, montarRelatorio, relatorioEmTexto } from "./relatorio"
 
 function atendimento(p: Partial<AtendimentoImportado> & { cliente: string }): AtendimentoImportado {
 	return {
+		id: null,
+		clienteCodigo: null,
 		dia: "2026-07-01",
 		hora: "09:00",
 		chave: p.cliente.toUpperCase(),
@@ -24,6 +26,7 @@ function atendimento(p: Partial<AtendimentoImportado> & { cliente: string }): At
 
 function venda(p: Partial<VendaImportada> & { cliente: string }): VendaImportada {
 	return {
+		id: null,
 		dia: "2026-07-01",
 		clienteCodigo: "1",
 		chave: p.cliente.toUpperCase(),

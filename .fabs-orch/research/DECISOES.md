@@ -325,3 +325,276 @@ nele.
 
 **O que se perde enquanto isso:** arrastar para remarcar, redimensionar para
 mudar duração, e recorrência. Nada disso está pedido ainda.
+
+---
+
+## Fechada — campos personalizados da cliente (2026-08-23)
+
+O cadastro nasceu com sete colunas fixas: nome, telefone, CPF, nascimento,
+consentimento, saída e data. Sete colunas não descrevem uma clínica. Tipo de
+pele, alergia, como conheceu, quem indicou — cada clínica quer as suas.
+
+Duas opções estavam na mesa, etiquetas ou campos com tipo, e fechou em **campos
+com tipo**: etiqueta responde uma pergunta binária, e "qual o fototipo dela" não
+é binário, são seis.
+
+A primeira implementação errou três decisões, todas corrigidas no mesmo dia.
+Vale registrar as três porque o erro em cada uma tem a mesma forma: escolher a
+opção que **parecia** mais segura e que na verdade só era mais fácil.
+
+### 1. O campo vai para o modelo. A trava é por campo, não geral
+
+A primeira versão deixava campo personalizado fora do prompt inteiro, e
+justificava com a lista branca `FATOS_PERMITIDOS`. Estava errado: "quem indicou"
+e "como conheceu" são exatamente o que falta ao agente para decidir o que dizer.
+Ter o dado estruturado e não usá-lo é o arquivo que este produto existe para não
+ser.
+
+A trava certa é `agent_visible`, **por campo, padrão falso**. Lista branca
+decidida pela clínica em vez de por mim. E `clientFields` chega ao modelo
+separado de `facts` — `facts` são números que o motor calculou, com a lista
+branca por espécie protegendo; `clientFields` é texto que uma pessoa digitou,
+com um filtro próprio.
+
+O filtro tem quatro peneiras, em `engine/campos-no-prompt.ts`: liberação por
+campo, nunca clínico, o **valor** passando pela lista de termos sensíveis, e
+limpeza de injeção no rótulo e no valor. A terceira é a que não é óbvia: a
+clínica libera "Como conheceu" achando que é inofensivo, e alguém escreve "grupo
+de emagrecimento". A quarta cobre o rótulo também — um campo chamado "Protocolo
+de gordura localizada" com valor "sim" passaria se só o valor fosse conferido.
+
+`clinical` e `agent_visible` são mutuamente exclusivos, e o par é proibido por
+`check` no banco.
+
+### 2. Duas tabelas, não um `jsonb` na cliente
+
+`client_field_values(client_id, field_id, ...)` com três colunas de valor —
+texto, número, data — e exatamente uma preenchida. O `jsonb` funcionava e era
+pior por três motivos que só aparecem depois:
+
+- **A chave virava o identificador de armazenamento.** Renomear órfãva todo
+  valor, então renomear tinha que ser proibido — restrição que existia por causa
+  do formato, não do domínio.
+- **Número em `jsonb` não tem tipo do banco.** "10" ordena antes de "9", e
+  `> 3` não existe.
+- **Não havia integridade.** Chave escrita errado ficava lá para sempre.
+
+O `check` garante que só uma coluna está preenchida; ele não pode garantir
+**qual**, porque o tipo mora na outra tabela. Um gatilho fecha isso. As duas
+travas se sobrepõem e o gatilho dispara primeiro — o teste do `check` desliga o
+gatilho de propósito, senão apagá-lo não deixaria nada vermelho.
+
+Com a tabela, `key` deixou de ter função e saiu. O nome é único só entre os
+**ativos**, e reaproveitar o nome de um arquivado passou a ser legítimo: os
+valores antigos ficam presos ao campo antigo pelo `id`.
+
+### 3. Trocar o tipo é migração, não proibição
+
+A primeira versão proibia, com gatilho. Honesto e inútil: a clínica cadastra
+"Sessões" como texto no primeiro dia e descobre no segundo que queria número.
+
+O caminho é simular, mostrar o estrago, e só então gravar. A tela lista **de
+quem** é a ficha que perde valor e **o que** está escrito nela, porque
+frequentemente a decisão certa é corrigir três fichas à mão antes de trocar. Sem
+perda, troca direto — diálogo que sempre aparece é diálogo que ninguém lê.
+
+A gravação apaga tudo, troca o tipo, e reinsere o que converteu. Parece violento
+e é o único jeito correto: o gatilho confere cada linha contra o tipo **atual**,
+então uma linha antiga que sobrevivesse ficaria inconsistente sem nada acusar.
+
+**O teste dessa limpeza estava furado e o furo foi achado por mutação.** Ele
+usava só valores que convertem, e nesse caso o `upsert` zera a coluna velha
+sozinho — remover a limpeza não quebrava nada. Com um valor que **perde**, a
+linha antiga sobrevive no banco e a leitura a descarta em silêncio, que é o pior
+formato de defeito: consulta certa, banco errado.
+
+### O que continua valendo da primeira versão
+
+- **`clinical` é filtro de consulta, não de tela.** O valor não sai do Postgres
+  para quem não tem `clinical.read`. Esconder na tela deixaria "dipirona" no HTML
+  da grade.
+- **Arquivar, nunca apagar.** E `gravarValores` pula arquivados: eles não estão
+  no formulário, chegariam sempre ausentes, e ausente significa apagado.
+- **A leitura é mais tolerante que a escrita.** A escrita recusa escolha fora da
+  lista; a leitura não, senão remover uma opção apagaria da tela o valor de quem
+  respondeu aquilo.
+- **A coluna da grade é prefixada com `campo:`** — e o que vem depois é o `id`,
+  não o nome, para renomear não derrubar a preferência de quem já mexeu na grade.
+
+Nove mutações verificadas em vermelho: lista branca por campo removida, filtro
+de termos sensíveis removido, rótulo deixando de ser conferido, limpeza de
+injeção removida, `clinico + visivelParaAgente` permitido, gatilho de coerência
+de tipo removido, limpeza antes da troca removida, gravação tocando arquivados,
+e `numeric` deixando de ser convertido de string.
+
+### O que não foi feito
+
+O motor ainda não **pontua** com campo personalizado — ele só é citado na
+mensagem. "Quem veio por indicação volta mais" é uma régua boa e seria inventada
+sobre dado que nenhuma clínica preencheu ainda.
+
+---
+
+## Fechada — trazer o Belle mais de uma vez (2026-08-24)
+
+O importador existia e entrava **uma vez só**: numa transação, e **recusando**
+rodar numa clínica que já tivesse gente. A recusa é a proteção certa para o dia
+da migração — a primeira carga tem que cair num schema limpo — e não serve para
+mais nada. A clínica continua operando no Belle enquanto experimenta o Pelevia,
+e o que ela precisa é trazer de novo na semana seguinte sem virar duas clínicas.
+
+### O que não dá para fazer, e por quê
+
+**O Belle não tem API de leitura.** Reconferido hoje na central de ajuda deles:
+as integrações são Markkit, Pluga/Facebook Leads Ads, Pluga/RD Station,
+WooCommerce e Solutto — todas de **entrada**, para receber lead. Nenhuma devolve
+cliente, agenda ou venda. A `BELLE_API_KEY` que existe na conta não abre
+endpoint de consulta.
+
+Então a tela não pede chave, e **diz na própria tela por que não pede** — a
+pergunta ia chegar ao suporte de qualquer jeito. O que sai do Belle é Excel, e é
+Excel que entra. O resto do desenho é o que foi pedido e é o que importa:
+escolher o que trazer, dar play, ver o que foi criado e o que foi atualizado.
+
+No dia em que houver API, o que muda é a função que lê. Escopo, reconciliação e
+placar continuam iguais.
+
+### A chave é o número que o Belle usa
+
+`source` + `external_id` em `clients`, `professionals`, `services`,
+`attendances` e `sales`, com índice único parcial. O Belle já mandava o número:
+o nome vem `14648261-JAKELINE ...`, e as planilhas têm `ID` e `ID Venda` — o
+leitor simplesmente não olhava para essas colunas.
+
+Índice **parcial** (`where external_id is not null`) para a linha cadastrada à
+mão não brigar por ele. E um `check` de que `source` e `external_id` andam
+juntos: um número sem sistema de origem é o que faz a rodada seguinte casar a
+linha errada.
+
+Detalhe que custou uma hora: `on conflict` sobre índice parcial exige repetir a
+condição na cláusula. Sem isso o Postgres responde "no unique or exclusion
+constraint matching", que não menciona índice parcial.
+
+### Quatro problemas que só apareceram com dado real
+
+O corpo de regressão passou verde e a planilha de verdade — 8.115 atendimentos,
+897 vendas — achou quatro coisas:
+
+1. **Teto de 1 MB do Server Action.** O export de atendimentos de dois anos tem
+   936 KB. O sintoma é 500 no log e nada de útil na tela. Teto subiu para 32 MB,
+   não para ilimitado: o corpo fica em memória antes de a ação começar.
+2. **Uma pessoa virava duas** quando um relatório trazia o código e o outro não.
+   `indiceDeCodigos` empresta o código de onde ele existe para onde não existe.
+3. **CPF envelhecia junto com o nome.** O nome mais recente é o certo — o Belle
+   guarda a grafia do dia do cadastro. O CPF não: uma linha nova sem CPF não
+   sabe mais que uma linha velha com CPF, ela só não traz a coluna. Tratados
+   pela mesma régua, o CPF de junho sumia por causa de um atendimento de julho —
+   e sem CPF a adoção nunca acontecia.
+4. **`clients.cpf` é único e o Belle tem cadastro duplicado.** Sete casos na
+   clínica de teste. As duas fichas entram, porque cada uma carrega parte do
+   histórico; só a primeira leva o documento, e o resto é contado numa coluna
+   própria do placar. É problema de dado da clínica, e ela só resolve se souber.
+
+### Adoção: por CPF, nunca por nome
+
+Uma ficha cadastrada aqui à mão pode ser a mesma pessoa que vem do Belle.
+Adotá-la — apontar o `external_id` para ela — evita a duplicata. Por CPF, que é
+único e não erra. **Por nome não**: duas Marias Silva numa clínica de cinco mil
+pessoas é o caso comum, e um casamento errado funde duas fichas, prontuário
+incluído, sem jeito bom de desfazer.
+
+Adoção é contada em separado no placar porque é o único momento da importação em
+que encostamos numa linha que não fomos nós que criamos. A clínica precisa poder
+olhar aquele número e achar grande demais.
+
+### A ordem entre desduplicar CPF e adotar
+
+As duas regras estão certas e a ordem entre elas decide. A desduplicação
+perguntava "quem já é dono deste CPF" sem filtrar por origem, e a ficha
+cadastrada à mão respondia que sim — então o CPF era removido **antes** de a
+adoção acontecer, a ficha da clínica ficava órfã e uma nova nascia ao lado.
+
+Só conta como dono quem já veio do Belle. O teste que trava isso existe porque
+foi assim que quebrou, e um comentário não teria segurado.
+
+### Verificado com a clínica de verdade
+
+Duas rodadas seguidas sobre os mesmos exports:
+
+| | 1ª rodada | 2ª rodada |
+|---|---|---|
+| Clientes | 1.365 novas | 0 novas, 1.365 atualizadas |
+| Profissionais | 17 | 0 novas, 17 atualizadas |
+| Serviços | 423 | 0 novos, 448 atualizados |
+| Atendimentos | 8.115 | 0 novos, 8.115 atualizados |
+| Vendas | 897 | 0 novas, 897 atualizadas |
+
+Sete mutações verificadas em vermelho: índice único de origem removido, fecho de
+escopo sem dependências, índice de códigos removido, CPF voltando a envelhecer,
+adoção por nome, linha sem identificador voltando a entrar, e a desduplicação
+roubando a linha da adoção.
+
+### Passe de simplificação (2026-08-24, depois)
+
+Quatro revisões independentes sobre o diff — reuso, simplificação, eficiência e
+altitude. O que valeu:
+
+- **A limpeza de prompt era o mesmo pipeline de regex escrito duas vezes.**
+  `limparVozDaClinica` e `limparParaPrompt` viraram uma função só em
+  `packages/core/src/privacy/prompt.ts`. É guardiã da regra 5; morar em dois
+  lugares significava a lista de padrões crescer num e não no outro.
+- **`adotados` e `cpfRepetido` estavam no tipo genérico** e só valiam para
+  cliente — duas colunas de travessão nas outras quatro linhas da tela. Viraram
+  `ContagemDeClientes`, e a tela mostra os dois em prosa, só quando aconteceram.
+- **`EscopoDoRepo` era cópia à mão de `EscopoDaImportacao`.** Objeto novo em
+  `OBJETOS_IMPORTAVEIS` chegava ao núcleo e o repositório ignorava em silêncio.
+- **`trocarTipo` refazia a conta de `simularTroca`** — a duplicação que o próprio
+  comentário do arquivo dizia ser perigosa. Passou a chamar a prévia.
+- **Estado morto:** `resumo` e `arrastados` eram preenchidos pela ação e nunca
+  lidos. Removidos, e `resumoEmTexto` foi junto por ficar sem chamador.
+
+### O upsert em lote, e o que ele custou para achar
+
+O achado de eficiência era o mais caro e o mais claro: um `insert` por linha
+dentro de `for` dá **~12 mil idas sequenciais** numa clínica de verdade. O custo
+não é só tempo — a transação de escrita fica aberta os 32 segundos inteiros, e
+sob PgBouncer em modo transação isso segura uma conexão do pool. Duas clínicas
+importando ao mesmo tempo já arrisca a frota.
+
+`unnest` e não `values (...), (...)`: `values` gera um placeholder por célula e
+o Postgres para em 65.535 parâmetros; com `unnest` é um array por coluna, e o
+tamanho do lote deixa de ser conta de risco.
+
+Medido, mesma clínica, mesmos arquivos:
+
+| | antes | depois |
+|---|---|---|
+| 1ª rodada | 16 s | **1,5 s** |
+| 2ª rodada | 32 s | **1,2 s** |
+
+Números idênticos nas duas versões — 1.365 clientes, 17 profissionais, 423
+serviços, 8.115 atendimentos, 897 vendas, 7 CPF repetidos, 21 fora.
+
+**Dois defeitos que só o dado real achou, de novo:**
+
+1. `source` e `external_id` trocados na ordem das colunas do `insert ... select
+   *, origem from unnest(...)`. O `unnest` devolve as colunas de dado e depois a
+   chave; a constante tem que vir por último no `select` **e** por último na
+   lista de colunas.
+2. **`ON CONFLICT DO UPDATE command cannot affect row a second time.`** O Belle
+   lista a mesma venda uma vez por item, então dois `ID Venda` iguais chegam na
+   mesma rodada. A versão linha-a-linha tolerava sem avisar — cada `insert` era
+   um statement, e o último sobrescrevia. Em lote o Postgres recusa o statement
+   **inteiro**. A regra agora está escrita (`o último ganha`) em vez de ser um
+   efeito da ordem de execução, e tem teste.
+
+### Dois achados pulados, com motivo
+
+- **`validarValores` é parecido com o `validarCorpo` do prontuário.** Não existe
+  helper pronto; seria criar uma base compartilhada entre dois domínios que
+  diferem de propósito — prontuário tem hash e imutabilidade, campo de cliente
+  não. Fora do escopo deste diff.
+- **`const CAMPO` copiado em 8 telas.** Real, mas 5 cópias são anteriores. A
+  correção certa é um componente de input em `packages/ui` e migrar as 8 —
+  mexer em arquivos que não são deste trabalho. Fica registrado.
+

@@ -50,6 +50,11 @@ pnpm db:migrate:tenants  # fan-out pela frota, retomável
 pnpm db:bootstrap        # cria os bancos de desenvolvimento
 pnpm db:seed             # uma clínica, um login e o motor de IA padrão
 pnpm db:seed:agenda      # um dia de agenda para conferir a tela
+pnpm db:seed:comercial   # estoque, planos, vendas, oportunidades, campos da cliente
+
+# Trazer uma clínica de verdade do Belle: /inicio/importar, na tela.
+# Roda quantas vezes quiser — a reconciliação é por `source` + `external_id`.
+# Os exports de exemplo estão em tmp/spreadsheets/.
 
 # O worker do acervo: pega fonte em `pending` e leva até `indexed`.
 # Processo separado porque ingerir é lento (rede, corte, vetorização) e
@@ -58,7 +63,9 @@ pnpm --filter @pelevia/acervo start            # laço, acorda a cada 10s
 pnpm --filter @pelevia/acervo start --uma-vez  # uma rodada e sai
 
 # O desenvolvimento usa `pelevia_control_dev`, separado do banco de controle dos
-# testes de integração — eles derrubam o schema do deles.
+# testes de integração — eles derrubam o schema do deles. Rodar a integração com
+# o .env.dev carregado apagava a clínica de desenvolvimento inteira; hoje
+# `vitest.integration.config.ts` recusa qualquer URL terminada em `_dev`.
 pnpm db:down
 ```
 

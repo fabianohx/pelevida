@@ -146,6 +146,17 @@ export function acharCabecalho(linhas: readonly Linha[], esperadas: readonly str
 }
 
 export interface AtendimentoImportado {
+	/**
+	 * O `ID` do Belle. É o que permite reimportar sem duplicar.
+	 *
+	 * `null` quando a planilha é antiga e não trazia a coluna. Linha sem
+	 * identificador não é rejeitada — ela entra na primeira importação e fica de
+	 * fora das seguintes, o que é melhor que duplicar e melhor que recusar a
+	 * planilha inteira por causa dela.
+	 */
+	id: string | null;
+	/** O código do cadastro no Belle, quando o nome vem prefixado. */
+	clienteCodigo: string | null;
 	dia: string;
 	hora: string | null;
 	cliente: string;
@@ -178,11 +189,16 @@ export function lerAtendimentos(linhas: readonly Linha[]): {
 			continue;
 		}
 
+		const { codigo, nome } = codigoENome(cliente);
+
 		fora.push({
+			id: texto(l[col.ID ?? 0]),
+			clienteCodigo: codigo,
 			dia,
 			hora: texto(l[col.Horário ?? 2]),
-			cliente,
-			chave: chaveDoNome(cliente),
+			/** O nome sem o código grudado. A chave de junção é sobre ele. */
+			cliente: nome,
+			chave: chaveDoNome(nome),
 			servico: codigoENome(l[col.Serviço ?? 6]).nome,
 			profissional: String(l[col.Profissional ?? 8] ?? "").trim(),
 			status: String(l[col.Status ?? 12] ?? "").trim(),
@@ -194,6 +210,8 @@ export function lerAtendimentos(linhas: readonly Linha[]): {
 }
 
 export interface VendaImportada {
+	/** O `ID Venda` do Belle. Mesmo papel do `id` do atendimento. */
+	id: string | null;
 	dia: string;
 	clienteCodigo: string | null;
 	cliente: string;
@@ -233,6 +251,7 @@ export function lerVendas(linhas: readonly Linha[]): {
 		const situacao = String(l[col.Origem ?? 8] ?? "").trim();
 
 		fora.push({
+			id: texto(l[col["ID Venda"] ?? 0]),
 			dia,
 			clienteCodigo: codigo,
 			cliente: nome,

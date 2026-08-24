@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DefinicaoDeCampo } from "../registry/campos";
 import {
 	type DadosDaOportunidade,
 	FATOS_PERMITIDOS,
@@ -143,6 +144,7 @@ describe("o que o modelo recebe", () => {
 	it("tem exatamente os campos da porta, e nada de identificador", () => {
 		const input = montarComposicao(dados(), "Tom acolhedor.");
 		expect(Object.keys(input).sort()).toEqual([
+			"clientFields",
 			"clientFirstName",
 			"clinicVoice",
 			"facts",
@@ -155,5 +157,121 @@ describe("o que o modelo recebe", () => {
 
 	it("o limite de tamanho vai junto", () => {
 		expect(montarComposicao(dados(), "").maxChars).toBeGreaterThan(0);
+	});
+});
+
+/**
+ * Campo personalizado chega ao modelo, e chega pela porta certa.
+ *
+ * A regra mudou: as anotações da clínica são informação de decisão e o agente
+ * as recebe. O que **não** mudou é a lista branca de `facts` — ela continua
+ * fechada e indexada por espécie, e nenhuma chave de clínica entra nela.
+ *
+ * A separação não é cosmética. `facts` são números que o motor calculou e sobre
+ * os quais `fatosProibidosEm` monta a segunda barreira; `clientFields` é texto
+ * que uma pessoa digitou, com um filtro próprio em `campos-no-prompt.ts`.
+ * Misturar faria a barreira de um parecer valer para o outro.
+ */
+describe("anotação da clínica não entra em facts", () => {
+	const CAMPOS_DE_CLINICA = {
+		tipo_de_pele: "III",
+		alergias: "dipirona",
+		/** O nome de um fato permitido em **outra** espécie. */
+		diaDaVaga: "quinta",
+	};
+
+	it.each(Object.keys(FATOS_PERMITIDOS) as EspecieDeOportunidade[])(
+		"em %s, nenhuma chave de clínica entra em facts",
+		(especie) => {
+			const input = montarComposicao(
+				dados({
+					especie,
+					fatosDisponiveis: { ...CAMPOS_DE_CLINICA, diasDesdeUltimaVisita: "120" },
+				}),
+				"",
+			);
+			for (const chave of ["tipo_de_pele", "alergias"]) {
+				expect(Object.keys(input.facts)).not.toContain(chave);
+			}
+			expect(JSON.stringify(input.facts)).not.toContain("dipirona");
+		},
+	);
+
+	/**
+	 * O caso desconfortável, e por isso o que vale escrever: se uma clínica
+	 * batizar um campo com o nome de um fato permitido, o valor dela ocuparia o
+	 * lugar do fato calculado. Não acontece porque `fatosDisponiveis` e
+	 * `camposDaCliente` são entradas diferentes — e continua valendo lembrar que
+	 * chave de motor é `camelCase` e rótulo de clínica é frase.
+	 */
+	it("nenhum fato permitido tem nome que uma clínica escolheria", () => {
+		const permitidos = new Set(Object.values(FATOS_PERMITIDOS).flat());
+		for (const f of permitidos) expect(f).not.toMatch(/[_ ]/);
+	});
+});
+
+describe("anotação da clínica entra em clientFields", () => {
+	const campo = (over: Partial<DefinicaoDeCampo> = {}): DefinicaoDeCampo => ({
+		id: "f1",
+		rotulo: "Quem indicou",
+		tipo: "texto",
+		opcoes: [],
+		obrigatorio: false,
+		clinico: false,
+		visivelParaAgente: true,
+		posicao: 0,
+		arquivadoEm: null,
+		...over,
+	});
+
+	it("o campo liberado chega ao modelo", () => {
+		const input = montarComposicao(
+			dados({ definicoesDeCampos: [campo()], camposDaCliente: { f1: "Marina" } }),
+			"",
+		);
+		expect(input.clientFields).toEqual({ "Quem indicou": "Marina" });
+	});
+
+	/**
+	 * O filtro roda **dentro** de `montarComposicao`, e não em quem chama.
+	 * Receber já filtrado faria de cada chamador um lugar onde o filtro pode ser
+	 * esquecido — e um chamador esquecido não falha, só vaza.
+	 */
+	it("o campo não liberado não chega, mesmo passando cru", () => {
+		const input = montarComposicao(
+			dados({
+				definicoesDeCampos: [campo({ visivelParaAgente: false })],
+				camposDaCliente: { f1: "Marina" },
+			}),
+			"",
+		);
+		expect(input.clientFields).toEqual({});
+	});
+
+	it("o valor sensível não chega, mesmo em campo liberado", () => {
+		const input = montarComposicao(
+			dados({
+				definicoesDeCampos: [campo({ rotulo: "Como conheceu" })],
+				camposDaCliente: { f1: "grupo de emagrecimento" },
+			}),
+			"",
+		);
+		expect(JSON.stringify(input)).not.toMatch(/emagrec/i);
+	});
+
+	/** O modelo nunca é avisado de que existe anotação que ele não pode usar. */
+	it("o motivo da ocultação não vai junto", () => {
+		const input = montarComposicao(
+			dados({
+				definicoesDeCampos: [campo({ clinico: true, visivelParaAgente: false })],
+				camposDaCliente: { f1: "Dipirona" },
+			}),
+			"",
+		);
+		expect(JSON.stringify(input)).not.toMatch(/clinico|oculto|Dipirona/i);
+	});
+
+	it("clínica sem campo nenhum manda objeto vazio, não undefined", () => {
+		expect(montarComposicao(dados(), "").clientFields).toEqual({});
 	});
 });

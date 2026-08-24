@@ -166,6 +166,14 @@ export {
 	rodarNoite,
 } from "./engine/agenda-noturna";
 export {
+	type CamposParaOModelo,
+	camposParaOModelo,
+	camposSensiveisEm,
+	MAX_CAMPOS_NO_PROMPT,
+	MAX_CHARS_DO_VALOR,
+	type MotivoDeOcultacao,
+} from "./engine/campos-no-prompt";
+export {
 	CATEGORIA_DA_ESPECIE,
 	DESCONEXOES_ATE_SUSPEITAR,
 	type Desconexao,
@@ -426,6 +434,27 @@ export {
 	relatorioEmTexto,
 } from "./importacao/relatorio";
 export {
+	adotadosDe,
+	arquivosNecessarios,
+	arrastadosPor,
+	type ContagemDeClientes,
+	type ContagemDoObjeto,
+	chaveComIndice,
+	cpfRepetidoDe,
+	ESCOPO_VAZIO,
+	type EscopoDaImportacao,
+	EXIGE,
+	escopoVazio,
+	fecharEscopo,
+	indiceDeCodigos,
+	OBJETOS_IMPORTAVEIS,
+	type ObjetoImportavel,
+	type ResultadoDaSincronizacao,
+	ROTULO_DO_OBJETO,
+	resultadoZerado,
+	totalDe,
+} from "./importacao/sincronizacao";
+export {
 	origemDoIntervalo,
 	precisaDeRevisao,
 	quantosParaRevisar,
@@ -445,6 +474,32 @@ export {
 	type WidgetNoPainel,
 } from "./painel/catalogo";
 export type { ContadoresDaShell } from "./painel/contadores";
+export { limparParaPrompt } from "./privacy/prompt";
+export {
+	converterValor,
+	type DefinicaoDeCampo,
+	type DefinicaoNova,
+	ehTipoDeCampo as ehTipoDeCampoDaCliente,
+	lerValor as lerValorDeCampo,
+	MAX_CHARS_DO_ROTULO,
+	MAX_CHARS_DO_TEXTO,
+	MAX_OPCOES,
+	type MotivoDeRejeicao as MotivoDeRejeicaoDeCampo,
+	mesmoRotulo,
+	normalizarOpcoes,
+	type PerdaNaTroca,
+	type Rejeicao as RejeicaoDeCampo,
+	type SimulacaoDeTroca,
+	simularTrocaDeTipo,
+	TIPOS_DE_CAMPO as TIPOS_DE_CAMPO_DA_CLIENTE,
+	type TipoDeCampo as TipoDeCampoDaCliente,
+	textoDoValor,
+	trocaPrecisaDeConfirmacao,
+	type ValorDeCampo,
+	type ValorParaMigrar,
+	validarDefinicao,
+	validarValores,
+} from "./registry/campos";
 /**
  * Formatação de documento e telefone, também no bundle do navegador.
  *

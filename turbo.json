@@ -1,5 +1,9 @@
 {
 	"$schema": "https://turbo.build/schema.json",
+	// Declarado para o Biome saber que a variável é conhecida do repositório, e
+	// para a tarefa que precisa dela recebê-la. Passagem, não hash: a URL do banco
+	// não muda o resultado de um `next build`.
+	"globalPassThroughEnv": ["CONTROL_DATABASE_URL"],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],

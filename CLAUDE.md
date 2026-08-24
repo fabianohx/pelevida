@@ -36,6 +36,46 @@ Todo módulo existe por um de dois motivos: a clínica não opera sem ele, ou el
 - **Rodar o app pede banco migrado.** `set -a; . ./.env.dev; set +a`, depois `db:bootstrap`, `db:migrate`, `db:migrate:tenants` (uma versão por vez — o guarda-corpo online-safe recusa pular), `db:seed`, `db:seed:agenda`, `db:seed:comercial`. Sem o comercial, Radar, Caixa, Estoque e Relatórios abrem vazios e não dá para distinguir o desenho certo de uma consulta quebrada.
 - **Tela nova entra pelo catálogo do trilho**, `apps/web/app/(app)/_components/shell/modelo.ts`. Rota sem entrada lá é rota que ninguém alcança clicando, que foi o que aconteceu com Caixa, Estoque e Piloto. `pnpm lint:trilho` compara o catálogo com os diretórios de rota e recusa os dois desencontros.
 
+## Ao trazer dado de sistema antigo
+
+`packages/core/src/importacao/`, `packages/tenancy/src/importacao-repo.ts` e a
+tela `/inicio/importar`.
+
+- **O Belle não tem API de leitura.** Reconferido em 2026-08-24: todas as
+  integrações dele são de entrada. O que sai é Excel. Não prometa chave de API.
+- **A chave de reconciliação é `source` + `external_id`**, com índice único
+  **parcial**. `on conflict` sobre índice parcial exige repetir a condição.
+- **Adoção de ficha existente é por CPF, nunca por nome.** Duas Marias Silva é o
+  caso comum, e fundir duas fichas leva o prontuário junto.
+- **Nome envelhece, CPF não.** O nome mais recente é o certo; uma linha nova sem
+  CPF não sabe mais que uma velha com CPF, ela só não traz a coluna.
+- **A desduplicação de CPF só conta como dono quem já veio da origem** — senão
+  ela rouba a linha que a adoção ia reivindicar.
+
+`tmp/spreadsheets/` tem exports reais e é onde os quatro defeitos acima
+apareceram depois de o corpo de regressão passar verde. Rode contra eles.
+
+## Ao mexer em campo personalizado da cliente
+
+`packages/core/src/registry/campos.ts`, `packages/core/src/engine/campos-no-prompt.ts`
+e `packages/tenancy/src/campos-repo.ts`. Quatro coisas que parecem detalhe e não são:
+
+- **Campo personalizado vai ao modelo, e a trava é por campo.** `agent_visible`,
+  padrão falso. Mesmo liberado, o valor passa pela lista de termos sensíveis
+  antes da chamada — regra 5 — e o rótulo passa junto, porque ele também é
+  escrito no prompt. Campo `clinical` nunca vai, e o par é proibido por `check`.
+- **`clinical` é filtro de consulta, não de tela.** O valor de um campo clínico
+  não sai do Postgres para quem não tem `clinical.read`.
+- **O valor mora em `client_field_values`, uma coluna por tipo.** Um `check`
+  garante que só uma está preenchida e um gatilho garante que é a que o tipo do
+  campo pede — o `check` sozinho não consegue, porque o tipo está na outra tabela.
+- **Trocar o tipo é migração de dado**, com prévia e confirmação. A gravação
+  apaga tudo, troca o tipo e reinsere o que converteu; sem apagar, a linha de
+  quem não converte sobrevive na coluna errada e a leitura a esconde.
+
+Antes de ligar campo personalizado à **pontuação** do motor, leia a decisão de
+2026-08-23 em `DECISOES.md`.
+
 ## Ao mexer na base de IA
 
 `.fabs-orch/research/DECISOES.md`, terceira rodada, é onde a tese virou e onde os cinco

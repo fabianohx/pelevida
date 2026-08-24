@@ -1,4 +1,4 @@
-import type { ResumoDaCliente } from "@pelevia/core/browser";
+import type { DefinicaoDeCampo, ResumoDaCliente } from "@pelevia/core/browser";
 
 /**
  * O catálogo de colunas, fora do componente.
@@ -44,6 +44,41 @@ export const PREFERENCIA_PADRAO: PreferenciaDaGrade = {
 
 export const CHAVE_DA_PREFERENCIA = "grade.clientes";
 
+/**
+ * O id de coluna de um campo personalizado.
+ *
+ * Prefixado porque o espaço de nomes é compartilhado com as colunas fixas. O
+ * que vem depois do prefixo é o **`id`** do campo, não o nome: renomear é livre
+ * e não pode derrubar a preferência de coluna de quem já mexeu na grade.
+ */
+export const PREFIXO_DE_CAMPO = "campo:";
+
+export function idDaColuna(fieldId: string): string {
+	return `${PREFIXO_DE_CAMPO}${fieldId}`;
+}
+
+export interface ColunaDaGrade {
+	id: string;
+	rotulo: string;
+	fixa: boolean;
+}
+
+/**
+ * O catálogo de hoje: as colunas fixas mais uma por campo personalizado ativo.
+ *
+ * Arquivado fica de fora. Ele continua na ficha, onde o histórico importa; numa
+ * grade de cinco mil linhas seria uma coluna que a clínica desativou e não
+ * consegue tirar da tela.
+ */
+export function colunasDaGrade(definicoes: readonly DefinicaoDeCampo[]): ColunaDaGrade[] {
+	return [
+		...COLUNAS.map((c) => ({ id: c.id as string, rotulo: c.rotulo, fixa: c.fixa })),
+		...definicoes
+			.filter((d) => !d.arquivadoEm)
+			.map((d) => ({ id: idDaColuna(d.id), rotulo: d.rotulo, fixa: false })),
+	];
+}
+
 const IDS = new Set<string>(COLUNAS.map((c) => c.id));
 
 /**
@@ -54,22 +89,34 @@ const IDS = new Set<string>(COLUNAS.map((c) => c.id));
  * quebram a tela de um jeito difícil de diagnosticar, porque só acontece com
  * quem mexeu nas colunas naquela versão.
  */
-export function limparPreferencia(bruta: unknown): PreferenciaDaGrade {
+export function limparPreferencia(
+	bruta: unknown,
+	definicoes: readonly DefinicaoDeCampo[] = [],
+): PreferenciaDaGrade {
 	if (typeof bruta !== "object" || bruta === null) return PREFERENCIA_PADRAO;
 	const p = bruta as Partial<PreferenciaDaGrade>;
 
+	/**
+	 * Campo arquivado sai daqui junto com os que nunca existiram: a coluna some
+	 * da grade, e uma preferência apontando para ela é uma coluna fantasma.
+	 */
+	const ids = new Set<string>([
+		...IDS,
+		...definicoes.filter((d) => !d.arquivadoEm).map((d) => idDaColuna(d.id)),
+	]);
+
 	const colunas: Record<string, boolean> = {};
 	for (const [id, visivel] of Object.entries(p.colunas ?? {})) {
-		if (IDS.has(id) && typeof visivel === "boolean") colunas[id] = visivel;
+		if (ids.has(id) && typeof visivel === "boolean") colunas[id] = visivel;
 	}
 	/** Coluna fixa nunca fica escondida, nem por preferência antiga. */
 	for (const c of COLUNAS) if (c.fixa) delete colunas[c.id];
 
 	const filtros = (Array.isArray(p.filtros) ? p.filtros : []).filter(
-		(f) => typeof f?.id === "string" && IDS.has(f.id),
+		(f) => typeof f?.id === "string" && ids.has(f.id),
 	);
 	const ordem = (Array.isArray(p.ordem) ? p.ordem : []).filter(
-		(o) => typeof o?.id === "string" && IDS.has(o.id) && typeof o.desc === "boolean",
+		(o) => typeof o?.id === "string" && ids.has(o.id) && typeof o.desc === "boolean",
 	);
 
 	return { colunas, filtros, ordem };

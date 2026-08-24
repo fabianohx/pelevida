@@ -34,6 +34,8 @@ FORA_DO_MENU = {
     "clientes/[id]",
     "cadastros/clientes",
     "cadastros/servicos",
+    "cadastros/campos",
+    "inicio/importar",
     "agenda/sincronizacao",
     "caixa/painel",
 }

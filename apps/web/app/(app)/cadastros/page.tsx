@@ -13,6 +13,11 @@ export default async function Cadastros() {
 			titulo: "Serviços",
 			nota: "Duração, preço, ciclo de retorno e privacidade",
 		},
+		{
+			href: "/cadastros/campos",
+			titulo: "Campos da cliente",
+			nota: "O que a clínica quer saber além do cadastro básico",
+		},
 	];
 
 	return (

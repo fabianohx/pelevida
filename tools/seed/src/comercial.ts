@@ -39,6 +39,8 @@ async function limpar(tx: TenantTx): Promise<void> {
 	await sql`delete from sales`.execute(tx);
 	await sql`delete from memberships`.execute(tx);
 	await sql`delete from plans`.execute(tx);
+	/** `cascade` na chave estrangeira leva `client_field_values` junto. */
+	await sql`delete from client_field_defs`.execute(tx);
 }
 
 async function cliente(tx: TenantTx, nome: string): Promise<string> {
@@ -181,8 +183,62 @@ async function oportunidade(
 
 // ── o roteiro ─────────────────────────────────────────────────────────
 
+/**
+ * Campos personalizados, preenchidos em algumas clientes e não em todas.
+ *
+ * Preencher tudo esconderia o que mais importa ver na tela: a célula vazia e a
+ * faceta "em branco". Uma grade de exemplo com todas as células preenchidas não
+ * distingue o desenho certo de uma consulta quebrada — que é a lição de sempre
+ * deste seed.
+ *
+ * Os quatro cobrem as combinações que a tela precisa mostrar: liberado para o
+ * agente, não liberado, e clínico — que nunca vai ao modelo e nem aparece para
+ * a recepção.
+ */
+async function camposPersonalizados(tx: TenantTx): Promise<void> {
+	const { rows } = await sql<{ id: string; label: string }>`
+		insert into client_field_defs
+			(label, type, options, required, clinical, agent_visible, position)
+		values
+			('Tipo de pele', 'escolha', '["I","II","III","IV","V","VI"]'::jsonb, false, false, true, 0),
+			('Como conheceu', 'escolha',
+			 '["Indicação","Instagram","Passou na frente","Google"]'::jsonb, false, false, true, 1),
+			('Quem indicou', 'texto', null, false, false, false, 2),
+			('Alergias', 'texto', null, false, true, false, 3)
+		returning id, label
+	`.execute(tx);
+
+	const porRotulo = new Map(rows.map((r) => [r.label, r.id]));
+
+	const preenchidas: Array<[string, Record<string, string>]> = [
+		[
+			"Rita Camargo",
+			{ "Tipo de pele": "III", "Como conheceu": "Indicação", "Quem indicou": "Marina" },
+		],
+		["Marina Peixoto", { "Tipo de pele": "II", "Como conheceu": "Instagram" }],
+		[
+			"Cláudia Bastos",
+			{ "Tipo de pele": "IV", "Como conheceu": "Indicação", Alergias: "Dipirona" },
+		],
+		["Renata Alcântara", { "Tipo de pele": "III", "Como conheceu": "Google" }],
+		["Juliana Ferraz", { "Como conheceu": "Instagram" }],
+		["Adriana Vaz", { "Tipo de pele": "II", "Como conheceu": "Passou na frente" }],
+	];
+
+	for (const [nome, valores] of preenchidas) {
+		const clientId = await cliente(tx, nome);
+		for (const [rotulo, valor] of Object.entries(valores)) {
+			await sql`
+				insert into client_field_values (client_id, field_id, value_text)
+				values (${clientId}, ${porRotulo.get(rotulo)}, ${valor})
+			`.execute(tx);
+		}
+	}
+}
+
 async function semear(tx: TenantTx): Promise<void> {
 	await limpar(tx);
+	await camposPersonalizados(tx);
 
 	// Estoque: um de cada atenção, para a tela ter os quatro grupos.
 	const toxinaP = await produto(tx, "Toxina botulínica 100U", 190000, 2);
@@ -287,7 +343,9 @@ async function main(): Promise<void> {
 
 	await withTenant(t.id, semear);
 
-	console.log(`comercial semeado em ${HOJE}: estoque, planos, 12 vendas, 4 oportunidades`);
+	console.log(
+		`comercial semeado em ${HOJE}: estoque, planos, 12 vendas, 4 oportunidades, 4 campos`,
+	);
 }
 
 try {

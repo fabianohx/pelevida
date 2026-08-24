@@ -1,13 +1,17 @@
 import { comClinica, exigirClinica } from "@pelevia/app-kit";
-import { actionsOf, formatCPF, formatPhoneBR } from "@pelevia/core";
+import type { DefinicaoDeCampo, ValorDeCampo } from "@pelevia/core";
+import { actionsOf, can, formatCPF, formatPhoneBR } from "@pelevia/core";
 import {
 	lerCadeia,
+	lerDefinicoes,
 	lerDocumentosDaCliente,
 	lerFatosDaCliente,
 	lerGradeDeClientes,
+	lerValores,
 } from "@pelevia/tenancy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CamposDaCliente } from "./campos";
 import { Documentos } from "./documentos";
 import { Estatisticas } from "./estatisticas";
 import { Prontuario } from "./prontuario";
@@ -58,6 +62,8 @@ export default async function Ficha({
 	);
 	if (!linha) notFound();
 
+	const podeEditar = new Set(actionsOf(ctx.role)).has("registry.write");
+
 	return (
 		<>
 			<Link href="/clientes" className="text-caption-sm text-muted hover:text-ink">
@@ -82,7 +88,7 @@ export default async function Ficha({
 			</nav>
 
 			<div className="mt-lg">
-				{aba === "dados" ? <Dados linha={linha} /> : null}
+				{aba === "dados" ? <AbaDeDados id={id} linha={linha} podeEditar={podeEditar} /> : null}
 				{aba === "estatisticas" ? <AbaDeEstatisticas id={id} /> : null}
 				{aba === "prontuario" ? <AbaDoProntuario id={id} /> : null}
 				{aba === "documentos" ? <AbaDeDocumentos id={id} /> : null}
@@ -116,6 +122,48 @@ function Dados({ linha }: { linha: Awaited<ReturnType<typeof lerGradeDeClientes>
 				</div>
 			))}
 		</dl>
+	);
+}
+
+/**
+ * Os dados fixos e os que a clínica inventou, na mesma aba.
+ *
+ * Juntos e não numa aba separada: quem abre "Dados" quer saber quem é a pessoa,
+ * e uma aba "Campos personalizados" seria uma pergunta sobre a nossa
+ * arquitetura, não sobre a cliente.
+ */
+async function AbaDeDados({
+	id,
+	linha,
+	podeEditar,
+}: {
+	id: string;
+	linha: Awaited<ReturnType<typeof lerGradeDeClientes>>[number];
+	podeEditar: boolean;
+}) {
+	const { definicoes, valores } = await comClinica("registry.read", async (tx, ctx) => {
+		/**
+		 * Arquivados incluídos: o valor gravado neles continua na ficha. É o
+		 * único lugar do produto que precisa deles, e é o motivo de arquivar
+		 * existir.
+		 */
+		const definicoes = await lerDefinicoes(tx, {
+			podeClinico: can(ctx.role, "clinical.read"),
+			incluirArquivados: true,
+		});
+		return { definicoes, valores: await lerValores(tx, id, definicoes) };
+	});
+
+	return (
+		<>
+			<Dados linha={linha} />
+			<CamposDaCliente
+				clienteId={id}
+				definicoes={definicoes as DefinicaoDeCampo[]}
+				valores={valores as Record<string, ValorDeCampo>}
+				podeEditar={podeEditar}
+			/>
+		</>
 	);
 }
 

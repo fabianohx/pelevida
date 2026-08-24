@@ -1,4 +1,7 @@
 import type { ComposeInput } from "@pelevia/ports";
+import { limparParaPrompt } from "../privacy/prompt";
+import type { DefinicaoDeCampo, ValorDeCampo } from "../registry/campos";
+import { camposParaOModelo } from "./campos-no-prompt";
 import type { EspecieDeOportunidade } from "./detectores";
 import { assuntoCitavel, primeiroNome } from "./privacidade";
 
@@ -63,6 +66,15 @@ export interface DadosDaOportunidade {
 	servicos: readonly string[];
 	/** Todos os fatos que o motor calculou. A lista branca escolhe quais saem. */
 	fatosDisponiveis: Readonly<Record<string, string>>;
+	/**
+	 * Os campos personalizados da clínica e o que esta cliente tem preenchido.
+	 *
+	 * Chegam **crus**: a seleção do que pode ir e a limpeza do que vai são de
+	 * `campos-no-prompt.ts`, e acontecem aqui dentro. Receber já filtrado faria
+	 * de cada chamador um lugar onde o filtro pode ser esquecido.
+	 */
+	definicoesDeCampos?: readonly DefinicaoDeCampo[];
+	camposDaCliente?: Readonly<Record<string, ValorDeCampo>>;
 }
 
 /**
@@ -76,17 +88,7 @@ export interface DadosDaOportunidade {
 export const MAX_CHARS_DA_VOZ = 400;
 
 export function limparVozDaClinica(bruto: string): string {
-	return (
-		bruto
-			/** Blocos que parecem delimitador de sistema. */
-			.replace(/```[\s\S]*?```/g, " ")
-			.replace(/^\s*(system|assistant|user|human)\s*:/gim, " ")
-			/** Marcação que finge ser estrutura do prompt. */
-			.replace(/<\/?[a-z_]+>/gi, " ")
-			.replace(/\s+/g, " ")
-			.trim()
-			.slice(0, MAX_CHARS_DA_VOZ)
-	);
+	return limparParaPrompt(bruto, MAX_CHARS_DA_VOZ);
 }
 
 /**
@@ -119,6 +121,8 @@ export function montarComposicao(d: DadosDaOportunidade, vozDaClinica: string): 
 		if (valor !== undefined && valor !== "") facts[campo] = valor;
 	}
 
+	const anotacoes = camposParaOModelo(d.definicoesDeCampos ?? [], d.camposDaCliente ?? {});
+
 	return {
 		clientFirstName: limparNome(d.nomeCompleto),
 		/**
@@ -130,6 +134,12 @@ export function montarComposicao(d: DadosDaOportunidade, vozDaClinica: string): 
 		kind: d.especie,
 		facts,
 		clinicVoice: limparVozDaClinica(vozDaClinica),
+		/**
+		 * Já filtrado e limpo. `ocultos` fica de fora de propósito: o modelo
+		 * nunca é avisado de que existe uma anotação que ele não pode usar, pelo
+		 * mesmo motivo de `subject: null` não vir acompanhado de explicação.
+		 */
+		clientFields: anotacoes.campos,
 		maxChars: MAX_CHARS_DA_MENSAGEM,
 	};
 }

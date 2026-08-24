@@ -86,6 +86,22 @@ export {
 	type VinculoDeCalendario,
 } from "./calendar-repo";
 export {
+	arquivarDefinicao,
+	CampoInexistenteError,
+	ClienteInexistenteError,
+	criarDefinicao,
+	editarDefinicao,
+	type FiltroDeDefinicoes,
+	gravarValores,
+	lerDefinicoes,
+	lerValores,
+	lerValoresDeTodas,
+	reativarDefinicao,
+	rotulosEmUso,
+	simularTroca,
+	trocarTipo,
+} from "./campos-repo";
+export {
 	type AceiteDeRisco,
 	type CanalNaTela,
 	conectarCanalOficial,
@@ -193,7 +209,13 @@ export { type LinhaDaGrade, lerFatosDaCliente, lerGradeDeClientes } from "./grad
 export {
 	ClinicaNaoVaziaError,
 	type DadosImportados,
+	type EscopoDoRepo,
 	gravarImportacao,
+	ORIGEM_BELLE,
+	type RodadaDeImportacao,
+	registrarImportacao,
+	sincronizarImportacao,
+	ultimaImportacao,
 } from "./importacao-repo";
 export {
 	clearLocationCache,

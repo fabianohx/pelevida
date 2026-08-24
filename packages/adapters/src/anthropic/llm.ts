@@ -97,6 +97,16 @@ export function anthropicLlm(opts: OpcoesDoAdaptador): LlmProvider {
 				.map(([k, v]) => `- ${k}: ${v}`)
 				.join("\n");
 
+			/**
+			 * As anotações da clínica vão num bloco próprio, e rotuladas como
+			 * anotação. O modelo trata "última visita: há 45 dias" e "quem
+			 * indicou: Marina" de formas diferentes, e deve mesmo: o primeiro é
+			 * conta do sistema, o segundo é alguém tendo digitado aquilo.
+			 */
+			const anotacoes = Object.entries(input.clientFields)
+				.map(([k, v]) => `- ${k}: ${v}`)
+				.join("\n");
+
 			const r = await opts.client.messages.create({
 				model,
 				max_tokens: 1024,
@@ -111,7 +121,10 @@ export function anthropicLlm(opts: OpcoesDoAdaptador): LlmProvider {
 							`Tipo: ${input.kind}\n` +
 							`Tom da clínica: ${input.clinicVoice}\n` +
 							`Limite: ${input.maxChars} caracteres\n\n` +
-							`Fatos permitidos:\n${fatos}`,
+							`Fatos permitidos:\n${fatos}` +
+							(anotacoes === ""
+								? ""
+								: `\n\nO que a clínica anotou sobre ela (use se ajudar, ignore se não):\n${anotacoes}`),
 					},
 				],
 			});

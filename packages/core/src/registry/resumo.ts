@@ -1,4 +1,5 @@
 import type { EspecieDeOportunidade } from "../engine/detectores";
+import type { ValorDeCampo } from "./campos";
 
 /**
  * A cliente resumida numa linha.
@@ -30,4 +31,12 @@ export interface ResumoDaCliente {
 	sinal: EspecieDeOportunidade | null;
 	sinalValorCents: number;
 	sinalProbabilidade: number | null;
+	/**
+	 * Os campos personalizados da clínica, por chave.
+	 *
+	 * Já filtrados pela permissão de quem pediu a grade: campo marcado como
+	 * clínico não chega nem ao navegador de quem não pode lê-lo. Esconder na
+	 * tela deixaria o valor no HTML, que é onde ele seria encontrado.
+	 */
+	campos: Record<string, ValorDeCampo>;
 }

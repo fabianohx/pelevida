@@ -1,5 +1,11 @@
-import type { EspecieDeOportunidade, FatosDaCliente, ResumoDaCliente } from "@pelevia/core";
+import type {
+	DefinicaoDeCampo,
+	EspecieDeOportunidade,
+	FatosDaCliente,
+	ResumoDaCliente,
+} from "@pelevia/core";
 import { sql } from "kysely";
+import { lerValoresDeTodas } from "./campos-repo";
 import type { TenantTx } from "./session";
 
 /**
@@ -18,7 +24,26 @@ import type { TenantTx } from "./session";
 /** A linha da grade é o resumo do domínio. Um tipo só, para os dois lados. */
 export type LinhaDaGrade = ResumoDaCliente;
 
-export async function lerGradeDeClientes(tx: TenantTx, limite = 5000): Promise<LinhaDaGrade[]> {
+/**
+ * As definições visíveis para quem pediu a grade.
+ *
+ * Passar a lista em vez de lê-la aqui dentro é o que mantém a decisão de
+ * permissão à vista de quem chama: a página já leu as definições para montar as
+ * colunas, e ler de novo abriria a chance de as duas leituras discordarem — a
+ * coluna existiria e a célula viria vazia, ou pior, o contrário.
+ */
+export async function lerGradeDeClientes(
+	tx: TenantTx,
+	definicoes: readonly DefinicaoDeCampo[] = [],
+	limite = 5000,
+): Promise<LinhaDaGrade[]> {
+	/**
+	 * Uma consulta para os valores, e não mais um join lateral por campo. Com
+	 * dez campos personalizados, dez laterais sobre cinco mil clientes é o tipo
+	 * de coisa que fica rápida no seed e lenta na clínica de verdade.
+	 */
+	const camposPorCliente = await lerValoresDeTodas(tx, definicoes);
+
 	const { rows } = await sql<{
 		id: string;
 		name: string;
@@ -86,6 +111,12 @@ export async function lerGradeDeClientes(tx: TenantTx, limite = 5000): Promise<L
 			sinal: r.sinal,
 			sinalValorCents: r.sinal_valor_cents === null ? 0 : Number(r.sinal_valor_cents),
 			sinalProbabilidade: r.sinal_probabilidade === null ? null : Number(r.sinal_probabilidade),
+			/**
+			 * Só os campos das definições **visíveis** foram lidos. O valor de um
+			 * campo clínico não chega ao navegador de quem não pode lê-lo — esconder
+			 * na tela deixaria o valor no HTML.
+			 */
+			campos: camposPorCliente.get(r.id) ?? {},
 		};
 	});
 }

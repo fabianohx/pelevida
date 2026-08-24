@@ -1,12 +1,21 @@
 "use client";
 
-import type { ResumoDaCliente } from "@pelevia/core/browser";
+import type { DefinicaoDeCampo, ResumoDaCliente } from "@pelevia/core/browser";
 import { useTable } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { salvarPreferencia } from "./actions";
-import { COLUNAS, type PreferenciaDaGrade } from "./colunas";
-import { ALTURA_DA_LINHA, CONTATO, colunas, FOLGA, features, ROTULO } from "./tabela";
+import { colunasDaGrade, idDaColuna, type PreferenciaDaGrade } from "./colunas";
+import {
+	ALTURA_DA_LINHA,
+	CONTATO,
+	camposComFaceta,
+	colunas,
+	colunasDeCampos,
+	FOLGA,
+	features,
+	ROTULO,
+} from "./tabela";
 
 /**
  * A grade de clientes.
@@ -22,18 +31,29 @@ const SEM_LINHAS: ResumoDaCliente[] = [];
 export function Grade({
 	linhas,
 	preferencia,
+	definicoes,
 }: {
 	linhas: ResumoDaCliente[];
 	preferencia: PreferenciaDaGrade;
+	definicoes: DefinicaoDeCampo[];
 }) {
 	const [colunasVisiveis, setColunasVisiveis] = useState(preferencia.colunas);
 	const [filtros, setFiltros] = useState(preferencia.filtros);
 	const [ordem, setOrdem] = useState(preferencia.ordem);
 	const [busca, setBusca] = useState("");
 
+	/**
+	 * As colunas mudam quando a clínica mexe nos campos, então não podem ser uma
+	 * constante de módulo. `useMemo` porque remontar a lista a cada tecla
+	 * digitada na busca reconstruiria a tabela inteira, e são cinco mil linhas.
+	 */
+	const todasAsColunas = useMemo(() => [...colunas, ...colunasDeCampos(definicoes)], [definicoes]);
+	const catalogo = useMemo(() => colunasDaGrade(definicoes), [definicoes]);
+	const facetaveis = useMemo(() => camposComFaceta(definicoes), [definicoes]);
+
 	const table = useTable({
 		features,
-		columns: colunas,
+		columns: todasAsColunas,
 		data: linhas ?? SEM_LINHAS,
 		state: { columnVisibility: colunasVisiveis, columnFilters: filtros, sorting: ordem },
 		onColumnVisibilityChange: setColunasVisiveis,
@@ -94,7 +114,7 @@ export function Grade({
 						? `${linhas.length} ${linhas.length === 1 ? "pessoa" : "pessoas"}`
 						: `${rows.length} de ${linhas.length}`}
 				</span>
-				<EscolhaDeColunas table={table} />
+				<EscolhaDeColunas table={table} catalogo={catalogo} />
 			</div>
 
 			<div className="flex flex-wrap gap-lg mt-base">
@@ -112,6 +132,19 @@ export function Grade({
 					valor={(filtros.find((f) => f.id === "sinal")?.value as string[]) ?? []}
 					aoMudar={(v) => table.getColumn("sinal")?.setFilterValue(v.length ? v : undefined)}
 				/>
+				{facetaveis.map((d) => {
+					const id = idDaColuna(d.id);
+					return (
+						<Faceta
+							key={id}
+							titulo={d.rotulo}
+							opcoes={facetas(id)}
+							rotulo={(v) => (v === "null" ? "em branco" : v)}
+							valor={(filtros.find((f) => f.id === id)?.value as string[]) ?? []}
+							aoMudar={(v) => table.getColumn(id)?.setFilterValue(v.length ? v : undefined)}
+						/>
+					);
+				})}
 			</div>
 
 			{/*
@@ -194,8 +227,14 @@ export function Grade({
 	);
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: o tipo da tabela do v9 é grande demais para repetir
-function EscolhaDeColunas({ table }: { table: any }) {
+function EscolhaDeColunas({
+	table,
+	catalogo,
+}: {
+	// biome-ignore lint/suspicious/noExplicitAny: o tipo da tabela do v9 é grande demais para repetir
+	table: any;
+	catalogo: Array<{ id: string; rotulo: string; fixa: boolean }>;
+}) {
 	const [aberto, setAberto] = useState(false);
 
 	return (
@@ -211,21 +250,24 @@ function EscolhaDeColunas({ table }: { table: any }) {
 			{aberto ? (
 				<div
 					className="absolute right-0 mt-xxs z-20 bg-canvas border border-hairline rounded-sm
-					           shadow-card p-base flex flex-col gap-xs min-w-[200px]"
+					           shadow-card p-base flex flex-col gap-xs min-w-[200px]
+					           max-h-[320px] overflow-y-auto"
 				>
-					{COLUNAS.filter((c) => !c.fixa).map((c) => {
-						const coluna = table.getColumn(c.id);
-						return (
-							<label key={c.id} className="flex items-center gap-sm cursor-pointer">
-								<input
-									type="checkbox"
-									checked={coluna?.getIsVisible() ?? true}
-									onChange={() => coluna?.toggleVisibility()}
-								/>
-								<span className="text-caption-sm text-ink">{c.rotulo}</span>
-							</label>
-						);
-					})}
+					{catalogo
+						.filter((c) => !c.fixa)
+						.map((c) => {
+							const coluna = table.getColumn(c.id);
+							return (
+								<label key={c.id} className="flex items-center gap-sm cursor-pointer">
+									<input
+										type="checkbox"
+										checked={coluna?.getIsVisible() ?? true}
+										onChange={() => coluna?.toggleVisibility()}
+									/>
+									<span className="text-caption-sm text-ink">{c.rotulo}</span>
+								</label>
+							);
+						})}
 				</div>
 			) : null}
 		</div>

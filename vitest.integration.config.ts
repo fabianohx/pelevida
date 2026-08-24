@@ -9,6 +9,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
 	test: {
 		include: ["packages/*/src/**/*.integration.test.ts"],
+		/** Recusa rodar contra o banco de desenvolvimento. Veja o arquivo. */
+		globalSetup: ["tools/ci/guarda-banco-de-integracao.ts"],
 		environment: "node",
 		// Um banco, um schema: paralelismo aqui só produziria corrida.
 		fileParallelism: false,

@@ -1,5 +1,6 @@
+import type { DefinicaoDeCampo } from "@pelevia/core/browser";
 import { describe, expect, it } from "vitest";
-import { COLUNAS, limparPreferencia, PREFERENCIA_PADRAO } from "./colunas";
+import { COLUNAS, colunasDaGrade, limparPreferencia, PREFERENCIA_PADRAO } from "./colunas";
 
 /**
  * A preferência é dado de meses atrás lido por código de hoje.
@@ -65,5 +66,93 @@ describe("limparPreferencia", () => {
 
 		expect(p.filtros).toHaveLength(1);
 		expect(p.ordem).toEqual([{ id: "visitas", desc: false }]);
+	});
+});
+
+/**
+ * As colunas dos campos personalizados.
+ *
+ * O catálogo deixou de ser constante: ele depende do que a clínica cadastrou.
+ * A preferência gravada continua sendo dado de meses atrás, e agora tem um
+ * jeito novo de envelhecer — a clínica arquivar o campo.
+ */
+function campo(id: string, over: Partial<DefinicaoDeCampo> = {}): DefinicaoDeCampo {
+	return {
+		id,
+		rotulo: id,
+		tipo: "texto",
+		opcoes: [],
+		obrigatorio: false,
+		clinico: false,
+		visivelParaAgente: false,
+		posicao: 0,
+		arquivadoEm: null,
+		...over,
+	};
+}
+
+describe("catálogo com campos personalizados", () => {
+	it("cada campo ativo vira uma coluna não fixa", () => {
+		const c = colunasDaGrade([campo("tipo_de_pele", { rotulo: "Tipo de pele" })]);
+		expect(c.at(-1)).toEqual({ id: "campo:tipo_de_pele", rotulo: "Tipo de pele", fixa: false });
+	});
+
+	it("arquivado não vira coluna", () => {
+		const c = colunasDaGrade([campo("antigo", { arquivadoEm: new Date() })]);
+		expect(c.map((x) => x.id)).not.toContain("campo:antigo");
+	});
+
+	/**
+	 * O prefixo existe por causa deste caso. Hoje o que vem depois dele é um
+	 * `id`, então a colisão exigiria um campo cujo id fosse literalmente "cpf" —
+	 * o teste continua porque a garantia é do prefixo, não do formato do id.
+	 */
+	it("um campo cujo id colide com uma coluna fixa não a substitui", () => {
+		const c = colunasDaGrade([campo("cpf", { rotulo: "CPF antigo" })]);
+		const ids = c.map((x) => x.id);
+		expect(ids).toContain("cpf");
+		expect(ids).toContain("campo:cpf");
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+});
+
+describe("preferência sobre coluna de campo personalizado", () => {
+	const pele = campo("tipo_de_pele");
+
+	it("é preservada enquanto o campo existe", () => {
+		const p = limparPreferencia(
+			{
+				colunas: { "campo:tipo_de_pele": false },
+				filtros: [{ id: "campo:tipo_de_pele", value: ["II"] }],
+				ordem: [{ id: "campo:tipo_de_pele", desc: true }],
+			},
+			[pele],
+		);
+		expect(p.colunas).toEqual({ "campo:tipo_de_pele": false });
+		expect(p.filtros).toHaveLength(1);
+		expect(p.ordem).toHaveLength(1);
+	});
+
+	/** Sem esta linha, arquivar um campo deixa uma coluna fantasma na tela de quem a tinha. */
+	it("é descartada quando o campo é arquivado", () => {
+		const p = limparPreferencia(
+			{
+				colunas: { "campo:tipo_de_pele": false },
+				filtros: [{ id: "campo:tipo_de_pele", value: ["II"] }],
+				ordem: [{ id: "campo:tipo_de_pele", desc: true }],
+			},
+			[campo("tipo_de_pele", { arquivadoEm: new Date() })],
+		);
+		expect(p).toEqual({ colunas: {}, filtros: [], ordem: [] });
+	});
+
+	/**
+	 * Sem definições, toda coluna personalizada é desconhecida. É o que acontece
+	 * se alguém chamar `limparPreferencia` sem passar a lista — e é exatamente o
+	 * bug que apagaria a preferência de todo mundo.
+	 */
+	it("sem a lista de campos, a coluna personalizada é descartada", () => {
+		const p = limparPreferencia({ colunas: { "campo:tipo_de_pele": false } });
+		expect(p.colunas).toEqual({});
 	});
 });

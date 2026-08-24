@@ -27,6 +27,17 @@ export interface ComposeInput {
 	kind: string;
 	/** Exatamente os fatos que a mensagem pode citar. Nada além. */
 	facts: Record<string, string>;
+	/**
+	 * O que a clínica anotou sobre esta cliente em campos personalizados.
+	 *
+	 * Separado de `facts` de propósito. `facts` são números que o motor
+	 * calculou; isto é texto que uma pessoa digitou, liberado campo a campo pela
+	 * clínica e já passado pelo filtro de privacidade e pela limpeza de
+	 * injeção. Misturar os dois faria a lista branca por espécie de
+	 * oportunidade — que protege `facts` — parecer valer para algo que ela não
+	 * cobre.
+	 */
+	clientFields: Record<string, string>;
 	/** Trecho de tom da clínica, do acervo. */
 	clinicVoice: string;
 	maxChars: number;

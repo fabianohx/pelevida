@@ -173,6 +173,7 @@ describe("composição de mensagem", () => {
 			subject: "Botox",
 			kind: "return_due",
 			facts: { data: "12/05", profissional: "Ludmilla" },
+			clientFields: {},
 			clinicVoice: "direto",
 			maxChars: 300,
 		});
@@ -181,6 +182,7 @@ describe("composição de mensagem", () => {
 			subject: null,
 			kind: "lapsed",
 			facts: {},
+			clientFields: {},
 			clinicVoice: "direto",
 			maxChars: 300,
 		});
@@ -200,6 +202,7 @@ describe("composição de mensagem", () => {
 			subject: null,
 			kind: "lapsed",
 			facts: {},
+			clientFields: {},
 			clinicVoice: "direto",
 			maxChars: 200,
 		});
@@ -214,6 +217,7 @@ describe("composição de mensagem", () => {
 			subject: null,
 			kind: "x",
 			facts: {},
+			clientFields: {},
 			clinicVoice: "",
 			maxChars: 100,
 		});
@@ -237,5 +241,66 @@ describe("porta de embedding", () => {
 		// Reembedar quando o modelo muda é migração; precisa de interface
 		// própria a que se possa fixar versão.
 		expect(DIMENSOES_DO_EMBEDDING).toBe(1536);
+	});
+});
+
+/**
+ * As anotações da clínica.
+ *
+ * Chegam num bloco próprio e rotuladas como anotação, e não misturadas aos
+ * fatos: o modelo trata "última visita: há 45 dias" e "quem indicou: Marina" de
+ * formas diferentes, e deve mesmo — o primeiro é conta do sistema, o segundo é
+ * alguém tendo digitado aquilo.
+ */
+describe("as anotações da clínica no prompt", () => {
+	it("vão num bloco próprio, separadas dos fatos", async () => {
+		const { provider, create } = llm({ content: [] });
+		await provider.compose({
+			clientFirstName: "Maria",
+			subject: null,
+			kind: "lapsed",
+			facts: { diasDesdeUltimaVisita: "120" },
+			clientFields: { "Quem indicou": "Marina" },
+			clinicVoice: "",
+			maxChars: 200,
+		});
+		const enviado = JSON.stringify(create.mock.calls[0]?.[0]);
+		expect(enviado).toMatch(/anotou sobre ela/);
+		expect(enviado).toMatch(/Quem indicou: Marina/);
+	});
+
+	/**
+	 * Sem anotação, o bloco some inteiro. Um cabeçalho seguido de nada gasta
+	 * token e ainda sugere ao modelo que havia algo ali.
+	 */
+	it("sem anotação, o bloco não aparece", async () => {
+		const { provider, create } = llm({ content: [] });
+		await provider.compose({
+			clientFirstName: "Maria",
+			subject: null,
+			kind: "lapsed",
+			facts: {},
+			clientFields: {},
+			clinicVoice: "",
+			maxChars: 200,
+		});
+		expect(JSON.stringify(create.mock.calls[0]?.[0])).not.toMatch(/anotou sobre ela/);
+	});
+
+	it("o prompt de sistema não muda por causa delas — o cache continua valendo", async () => {
+		const { provider, create } = llm({ content: [] });
+		const base = {
+			clientFirstName: "Maria",
+			subject: null,
+			kind: "lapsed",
+			facts: {},
+			clinicVoice: "",
+			maxChars: 200,
+		};
+		await provider.compose({ ...base, clientFields: {} });
+		await provider.compose({ ...base, clientFields: { "Tipo de pele": "III" } });
+		const a = create.mock.calls[0]?.[0] as unknown as { system: string };
+		const b = create.mock.calls[1]?.[0] as unknown as { system: string };
+		expect(a.system).toBe(b.system);
 	});
 });
