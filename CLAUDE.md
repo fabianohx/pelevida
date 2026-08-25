@@ -133,6 +133,28 @@ Não existe middleware. A autenticação do `apps/web` mora no layout de
 lint:rota-publica` tem a lista fixa do que pode ser público, com o motivo de
 cada uma; acrescentar é uma decisão escrita, esquecer é um erro que o CI pega.
 
+## Ao mexer no card do Radar
+
+`apps/web/app/(app)/radar/card.tsx`, e a evidência vem de
+`packages/core/src/engine/fatos.ts`.
+
+- **A evidência é par, nunca parágrafo.** `última visita: há 146 dias` pode ser
+  conferido; a mesma informação dentro de uma frase só pode ser acreditada. Um
+  `evidence` com uma chave só e um texto dentro renderiza — foi assim que a
+  primeira noite de verdade botou oito linhas antes do primeiro botão.
+- **A evidência do card e os fatos do modelo saem da mesma fonte**, e é
+  propriedade, não coincidência: o que a clínica lê é o que o modelo leu. A
+  exceção é o gasto do ano, que entra só no card — `FATOS_PROIBIDOS` vale para
+  o que **sai** da clínica, e a dona vê o gasto da própria cliente.
+- **A nota do revisor é campo próprio** (`ItemDaFila.nota`), não colada na
+  explicação. Colada, o card repetia a régua com maiúscula diferente.
+- **Classe fora do vocabulário não falha, só não pinta.** `rounded-t-[1px]` num
+  gráfico de barras passou no typecheck e sumiu na tela; `pnpm lint:tokens`
+  recusa. Se o valor não está na grade, use `0`.
+- **Crase dentro de template literal fecha a string.** Aconteceu três vezes num
+  dia — em comentário de SQL e em prompt de agente. Se o texto precisa citar um
+  identificador, cite com aspas.
+
 ## Ao rodar o motor
 
 `tools/noite` é o processo, `tools/noite/src/varrer.ts` é a costura, e

@@ -819,3 +819,70 @@ Escrevi o módulo novo por cima de `privacy/consentimento.ts`, que já existia e
 já continha a regra lida por quatro lugares. Recuperado do git; o módulo novo
 virou `link-de-consentimento.ts`. O nome genérico foi o convite — "consentimento"
 descreve tanto a regra quanto o mecanismo.
+
+## O card do Radar, mais visual (2026-08-24)
+
+"A tela está com texto demais." Metade era defeito que entrou junto com a
+varredura noturna, não escolha de desenho — e o conserto sozinho corta metade
+do texto. Mockup em `claude.ai/code/artifact/9d189730`, feito com os tokens do
+próprio produto e a Inter de `assets/fonts/`, para a comparação ser fiel.
+
+### Os três defeitos
+
+1. **A evidência virou parágrafo.** O card sempre renderizou pares — é o par
+   `última visita: há 146 dias` que deixa a dona conferir a conta em vez de
+   confiar nela. A varredura gravava tudo numa chave só, e a tela mostrava
+   fielmente: um par, com um parágrafo dentro.
+2. **A nota do revisor era colada na explicação.** Quando ele parafraseava a
+   régua — e parafraseava —, o card dizia a mesma coisa duas vezes com
+   maiúsculas diferentes. Agora é campo próprio, e a redundância ficou
+   **visível**: foi preciso apertar o prompt para `enrich` só aceitar o que a
+   fila não diz. Depois disso o gestor passou a devolver lista vazia, que é a
+   resposta certa quando não há o que acrescentar.
+3. **`Ficou no Radar: Aguardando aprovação`** em todos os cards, sempre igual.
+   A tarja continua para o motivo que difere — o guarda-corpo mandando dinheiro
+   para uma pessoa decidir — e some quando não diz nada.
+
+### O que entrou
+
+Barra de chance (comparar 12% e 41% sem ler), rótulo da espécie, e o histórico
+de doze meses.
+
+O gráfico é lido **na hora de mostrar**, não gravado com a oportunidade: o card
+fica aberto o dia inteiro, e uma cliente que apareceu de manhã tem que aparecer
+no gráfico à tarde. Uma consulta para os cinco cards, com a grade de meses
+gerada no banco para que mês sem visita seja zero em vez de sumir — um gráfico
+que pula os meses vazios esconde exatamente o que se quer ver.
+
+A escala é **a própria cliente**. Uma escala comum faria a de uma visita por mês
+virar um traço plano ao lado da de pacote intensivo, que é onde o sinal está.
+
+O gasto do ano voltou ao card e **não** aos fatos do modelo. `FATOS_PROIBIDOS`
+vale para o que sai da clínica; a dona vê o gasto da própria cliente, e é o
+número que separa "manda hoje" de "manda quando sobrar tempo".
+
+### O que a revisão achou além disso
+
+- **A espécie chegava ao componente e não era desenhada.** Consertado: uma linha.
+- Não dá para abrir a ficha da cliente pelo card — o `clientId` nem é passado.
+- Não existe desfazer para o "Enviar", que é irreversível.
+- Com cards na tela, as retidas pelo teto ficam invisíveis; só o estado vazio as
+  conta.
+- O R$ do cabeçalho é soma de estimativas e é o único número da tela sem conta
+  à mostra.
+- Nada diz **quando** a mensagem sai — o guarda-corpo pode adiar por horário de
+  silêncio, e a confirmação diz só "Enviando".
+
+Os cinco últimos ficam registrados, não feitos.
+
+### Três armadilhas do dia
+
+- **`rounded-t-[1px]`** passou no typecheck e sumiu na tela: `theme.css` apaga a
+  escala do Tailwind, então classe fora do vocabulário não falha. `lint:tokens`
+  pegou.
+- **Crase dentro de template literal**, pela terceira vez num dia — agora num
+  prompt de agente.
+- **`delete ... where detected_on = current_date`** apagou o dia errado: já era
+  02h UTC, então `current_date` no banco era o dia seguinte ao que eu queria. As
+  linhas velhas sobreviveram, o `on conflict do nothing` não reescreveu, e eu
+  passei vinte minutos procurando um bug no código que estava certo.

@@ -80,6 +80,7 @@ preenchimento é pior que relatório nenhum.`;
  */
 export const TRILHOS_DO_GESTOR: readonly string[] = [
 	"Só cite ids que estão na fila que você recebeu. Id inventado é descartado e registrado como erro seu.",
+	"Em enrich, só escreva o que a fila NÃO diz. Repetir dias sem vir, valor ou espécie é ruído: a tela já mostra esses números ao lado da sua nota. Sem nada novo a acrescentar, deixe a lista vazia.",
 	"Não crie oportunidade. Você só tira, junta, reordena e anota.",
 	"Não altere nenhum valor em reais nem nenhuma probabilidade. Eles vieram de uma conta.",
 	"No relatório, todo número que você citar tem que estar nos dados que recebeu. Não estime.",
@@ -92,11 +93,16 @@ const FORMATO = `Responda com um único objeto JSON:
   "suppress": [{"id": "...", "reason": "por que sai, em uma frase"}],
   "merge":    [{"keep": "...", "drop": ["..."], "reason": "por que é a mesma pessoa"}],
   "order":    ["id", "id", "..."],
-  "enrich":   [{"id": "...", "note": "contexto curto para o cartão"}],
+  "enrich":   [{"id": "...", "note": "o que a fila NÃO diz sobre este caso"}],
   "relatorio": "o que você notou, em português, para a dona da clínica"
 }
 
-Toda chave é obrigatória. Lista vazia é resposta legítima e frequente.`;
+Toda chave é obrigatória. Lista vazia é resposta legítima e frequente.
+
+A lista "enrich" é a mais rara das quatro: a tela já mostra dias sem vir, valor e
+espécie ao lado da sua nota, então repeti-los deixa o cartão dizendo a mesma
+coisa duas vezes. Ela existe para o que só o acervo sabe — que a cliente avisou
+que está viajando, que o equipamento daquele procedimento está em manutenção.`;
 
 export interface ContextoDoGestor {
 	/** A fila já pontuada e ordenada por valor esperado. */

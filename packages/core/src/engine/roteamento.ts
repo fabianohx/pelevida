@@ -19,6 +19,16 @@ import type { ItemDaFila } from "./revisor";
  */
 export const TETO_DO_RADAR = 5;
 
+/**
+ * O motivo de quem foi para o Radar sem nada de especial ter acontecido.
+ *
+ * É constante porque **a tela precisa reconhecê-lo para não mostrá-lo**: uma
+ * tarja que aparece em todos os cards dizendo sempre a mesma coisa não informa,
+ * ocupa. O que vale mostrar é o motivo que difere — o do guarda-corpo mandando
+ * dinheiro para aprovação humana, por exemplo.
+ */
+export const AGUARDANDO_APROVACAO = "Aguardando aprovação.";
+
 export type Destino = "autopilot" | "radar" | "held" | "dropped";
 
 export interface Roteada {
@@ -118,7 +128,7 @@ export function rotear(
 			paraORadar.push({
 				item,
 				destino: "radar",
-				motivo: veredicto.veredicto === "reroute" ? veredicto.motivo : "Aguardando aprovação.",
+				motivo: veredicto.veredicto === "reroute" ? veredicto.motivo : AGUARDANDO_APROVACAO,
 				veredicto,
 			});
 			continue;

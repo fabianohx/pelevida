@@ -5,6 +5,7 @@ import {
 	centsParaMillicents,
 	contagemFecha,
 	diaLocal,
+	evidenciaDoCard,
 	fatosDaCliente,
 	fraseDaVarredura,
 	type ItemDaFila,
@@ -106,6 +107,11 @@ export async function varrerAClinica(c: ClinicaNaFila, agora: Date): Promise<Res
 
 	/** O corpo de cada mensagem, guardado na composição: o roteamento não o carrega. */
 	const corpos = new Map<string, string>();
+	/**
+	 * A evidência de cada item, montada dos mesmos fatos que foram ao modelo.
+	 * Guardada aqui pelo mesmo motivo do corpo: o roteamento não a carrega.
+	 */
+	const evidencias = new Map<string, Record<string, string>>();
 	let relatorio = "";
 
 	const resultado = await rodarVarredura(
@@ -182,7 +188,35 @@ export async function varrerAClinica(c: ClinicaNaFila, agora: Date): Promise<Res
 
 	// ── 3. gravar ───────────────────────────────────────────────────────
 
-	await persistir(c.tenantId, resultado, corpos, relatorio, hoje, agora);
+	/**
+	 * A evidência é montada para **todo** item roteado, e não só para os que
+	 * viraram mensagem. Um card bloqueado sem evidência é uma linha dizendo que
+	 * algo foi barrado sem dizer o quê.
+	 */
+	for (const rota of [
+		...resultado.roteamento.autopilot,
+		...resultado.roteamento.radar,
+		...resultado.roteamento.bloqueadas,
+		...resultado.roteamento.adiadas,
+	]) {
+		const cliente = porCliente.get(rota.item.clientId);
+		const evidencia =
+			cliente === undefined
+				? { conta: rota.item.explicacao }
+				: evidenciaDoCard(
+						{
+							cliente,
+							ultimoServico: ultimoServico.get(rota.item.clientId) ?? null,
+							hoje,
+						},
+						rota.item.explicacao,
+					);
+		/** A nota do revisor é uma linha própria, não um pedaço da explicação. */
+		if (rota.item.nota !== undefined) evidencia["o gestor notou"] = rota.item.nota;
+		evidencias.set(rota.item.id, evidencia);
+	}
+
+	await persistir(c.tenantId, resultado, corpos, evidencias, relatorio, hoje, agora);
 
 	/**
 	 * A conta tem que fechar: tudo que foi detectado terminou em algum lugar.
@@ -258,6 +292,7 @@ async function persistir(
 	tenantId: string,
 	r: ResultadoDaVarredura,
 	corpos: Map<string, string>,
+	evidencias: Map<string, Record<string, string>>,
 	relatorio: string,
 	hoje: string,
 	agora: Date,
@@ -278,7 +313,7 @@ async function persistir(
 				valorEsperadoCents: rota.item.valorEsperadoCents,
 				probabilidade: rota.item.probabilidade,
 				scoreCents: rota.item.valorEsperadoCents,
-				evidencia: { conta: rota.item.explicacao },
+				evidencia: evidencias.get(rota.item.id) ?? { conta: rota.item.explicacao },
 				rota: rota.destino,
 				motivoDaRota: rota.motivo,
 				expiraEm: null,

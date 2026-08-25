@@ -50,6 +50,7 @@ export default async function Radar() {
 									id: c.id,
 									cliente: c.cliente,
 									especie: c.especie,
+									historico: c.historico,
 									valorEsperadoCents: c.valorEsperadoCents,
 									probabilidade: c.probabilidade,
 									evidencia: c.evidencia,
@@ -78,6 +79,22 @@ export default async function Radar() {
  * outra coisa.
  */
 function Relatorio({ dia, corpo }: { dia: string; corpo: string }) {
+	/**
+	 * A primeira frase, e o resto atrás de um clique.
+	 *
+	 * A observação é boa e é a coisa **menos urgente** da tela: quem abre o
+	 * Radar de manhã com a agenda cheia veio decidir cinco cards, não ler cinco
+	 * linhas de análise. Colapsar não esconde — o raciocínio inteiro continua a
+	 * um clique, inclusive as ressalvas, que são a parte que mais importa quando
+	 * a base histórica é curta.
+	 *
+	 * `<details>` e não estado em React: funciona sem JavaScript, o leitor de
+	 * tela já sabe anunciar, e o teclado já sabe abrir.
+	 */
+	const corte = corpo.indexOf(". ");
+	const primeira = corte > 0 ? corpo.slice(0, corte + 1) : corpo;
+	const resto = corte > 0 ? corpo.slice(corte + 1).trim() : "";
+
 	return (
 		<section className="mt-xl max-w-[720px] rounded-md border border-hairline bg-surface-soft px-lg py-md">
 			<div className="flex items-baseline justify-between gap-md">
@@ -86,7 +103,20 @@ function Relatorio({ dia, corpo }: { dia: string; corpo: string }) {
 				</h2>
 				<span className="text-caption-sm text-muted">{dia}</span>
 			</div>
-			<p className="mb-0 mt-sm text-body-sm text-ink-body">{corpo}</p>
+
+			{resto === "" ? (
+				<p className="mb-0 mt-sm text-body-sm text-ink-body">{primeira}</p>
+			) : (
+				<details className="group mt-sm">
+					<summary className="cursor-pointer list-none text-body-sm text-ink-body marker:hidden">
+						{primeira}{" "}
+						<span className="whitespace-nowrap font-medium text-ink underline group-open:hidden">
+							ler o resto
+						</span>
+					</summary>
+					<p className="mb-0 mt-sm text-body-sm text-ink-body">{resto}</p>
+				</details>
+			)}
 		</section>
 	);
 }

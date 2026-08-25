@@ -47,9 +47,32 @@ describe("o tipo é a garantia", () => {
 	it("enriquecer só acrescenta texto, nunca número", () => {
 		const r = aplicarRevisao(fila, veredicto({ enrich: [{ id: "a", note: "Está de licença." }] }));
 		const a = r.fila.find((i) => i.id === "a");
-		expect(a?.explicacao).toMatch(/Está de licença\./);
+		expect(a?.nota).toBe("Está de licença.");
 		expect(a?.valorEsperadoCents).toBe(500_00);
 		expect(a?.probabilidade).toBe(0.5);
+	});
+
+	/**
+	 * A nota fica em **campo próprio**, e não colada na explicação.
+	 *
+	 * Colar produzia uma frase costurada de duas fontes que a tela mostrava
+	 * como um bloco só — e, quando o revisor parafraseava a régua, o card
+	 * repetia a mesma informação duas vezes com maiúsculas diferentes. Foi o
+	 * que apareceu na primeira noite de verdade.
+	 */
+	it("a nota não é colada na explicação", () => {
+		const r = aplicarRevisao(fila, veredicto({ enrich: [{ id: "a", note: "Está de licença." }] }));
+		const a = r.fila.find((i) => i.id === "a");
+		const original = fila.find((i) => i.id === "a");
+
+		expect(a?.explicacao).toBe(original?.explicacao);
+		expect(a?.explicacao).not.toMatch(/licença/);
+	});
+
+	/** Sem anotação, o campo nem existe — em vez de existir vazio. */
+	it("quem não foi anotado não ganha campo", () => {
+		const r = aplicarRevisao(fila, veredicto({ enrich: [{ id: "a", note: "x" }] }));
+		expect(r.fila.find((i) => i.id === "b")?.nota).toBeUndefined();
 	});
 });
 

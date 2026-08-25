@@ -43,6 +43,16 @@ export const VEREDICTO_VAZIO: ReviewVerdict = {
 
 export interface ItemDaFila extends OportunidadePontuada {
 	id: string;
+	/**
+	 * O que o revisor acrescentou, quando acrescentou.
+	 *
+	 * Campo próprio, e **não colado na `explicacao`**. Colar produzia uma frase
+	 * costurada de duas fontes que a tela mostrava como um bloco só — e, quando
+	 * o revisor parafraseava a régua, o card repetia a mesma informação duas
+	 * vezes com maiúsculas diferentes. Separado, a tela decide onde pôr, e o dia
+	 * em que a nota for redundante ela fica redundante sozinha, visível.
+	 */
+	nota?: string;
 }
 
 export interface Supressao {
@@ -158,7 +168,7 @@ export function aplicarRevisao(
 	return {
 		fila: ordenada.map((i) => {
 			const nota = anotacoes.get(i.id);
-			return nota === undefined ? i : { ...i, explicacao: `${i.explicacao} ${nota}` };
+			return nota === undefined ? i : { ...i, nota };
 		}),
 		supressoes,
 		descartes,

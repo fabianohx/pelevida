@@ -337,6 +337,7 @@ export {
 	VEREDICTO_VAZIO,
 } from "./engine/revisor";
 export {
+	AGUARDANDO_APROVACAO,
 	APROVACOES_PARA_SUGERIR,
 	autonomiaDe,
 	avaliarAutonomia,

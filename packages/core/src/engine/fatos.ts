@@ -1,3 +1,4 @@
+import { emReais } from "../commerce/venda";
 import type { DiaCivil } from "./comportamental";
 import type { AtendimentoRecente, ClienteParaVarredura } from "./detectores";
 import { diasAteOAniversario, diasEntre } from "./detectores";
@@ -78,4 +79,64 @@ export function ultimoServicoPorCliente(
 	}
 
 	return new Map([...mapa].map(([id, v]) => [id, v.servico]));
+}
+
+/**
+ * Os mesmos fatos, com nome de tela.
+ *
+ * A evidência do card sai **do mesmo balde** que vai ao modelo, e isso é
+ * propriedade e não coincidência: o que a clínica lê no card é o que o modelo
+ * leu para escrever a mensagem. Duas fontes divergiriam, e a divergência
+ * apareceria como uma mensagem citando um número que o card não mostra.
+ *
+ * A lista branca de `FATOS_PERMITIDOS` **não se aplica aqui**. Ela existe para
+ * o que sai da clínica; isto fica dentro dela, e a dona pode ver o gasto anual
+ * da própria cliente.
+ */
+const ROTULO_DO_FATO: Record<string, (v: string) => [string, string] | null> = {
+	diasDesdeUltimaVisita: (v) => ["última visita", `há ${v} dias`],
+	diasDesdePrimeiraVisita: (v) => ["primeira visita", `há ${v} dias`],
+	servicoDoRetorno: (v) => ["serviço", v],
+	temCreditoParado: () => ["crédito parado", "sim"],
+	diasAteVencerPlano: (v) => ["plano vence", Number(v) < 0 ? "vencido" : `em ${v} dias`],
+	diasAteAniversario: (v) => ["aniversário", Number(v) === 0 ? "hoje" : `em ${v} dias`],
+};
+
+/**
+ * O que o card mostra como "por que agora".
+ *
+ * Pares, nunca um parágrafo. `última visita: há 146 dias` deixa a dona conferir
+ * a conta; a mesma informação dentro de uma frase deixa ela confiar nela — e
+ * confiar é o que ela para de fazer no dia em que um número estiver errado.
+ *
+ * A explicação em prosa continua existindo no motor e entra aqui **só quando
+ * não há fato nenhum** para mostrar: é o caso do buraco na agenda, que é da
+ * clínica e não de uma cliente.
+ */
+export function evidenciaDoCard(d: DadosParaFatos, explicacao: string): Record<string, string> {
+	const fora: Record<string, string> = {};
+
+	for (const [chave, valor] of Object.entries(fatosDaCliente(d))) {
+		const par = ROTULO_DO_FATO[chave]?.(valor);
+		if (par !== null && par !== undefined) fora[par[0]] = par[1];
+	}
+
+	/**
+	 * O gasto do último ano entra **aqui e não nos fatos**.
+	 *
+	 * Ele está em `FATOS_PROIBIDOS`: nenhuma mensagem cita quanto a cliente
+	 * gastou, em espécie nenhuma. Mas a dona pode ver o gasto da própria
+	 * cliente, e é o número que separa "manda hoje" de "manda quando sobrar
+	 * tempo". A proibição é sobre o que **sai** da clínica; isto fica dentro.
+	 *
+	 * Esta função alimenta só a coluna `evidence` da oportunidade, que só a tela
+	 * lê. O caminho até o modelo é outro — `montarComposicao`, com a lista
+	 * branca por espécie — e não passa por aqui.
+	 */
+	if (d.cliente.valor12mCents > 0) {
+		fora["gasto no ano"] = emReais(d.cliente.valor12mCents);
+	}
+
+	if (Object.keys(fora).length === 0) fora.conta = explicacao;
+	return fora;
 }

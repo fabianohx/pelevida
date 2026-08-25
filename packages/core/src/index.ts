@@ -537,6 +537,7 @@ export {
 } from "./engine/detectores";
 export {
 	type DadosParaFatos,
+	evidenciaDoCard,
 	fatosDaCliente,
 	ultimoServicoPorCliente,
 } from "./engine/fatos";
@@ -605,6 +606,7 @@ export {
 	VEREDICTO_VAZIO,
 } from "./engine/revisor";
 export {
+	AGUARDANDO_APROVACAO,
 	APROVACOES_PARA_SUGERIR,
 	autonomiaDe,
 	avaliarAutonomia,

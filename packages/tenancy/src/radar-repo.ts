@@ -12,6 +12,11 @@ import type { TenantTx } from "./session";
  * uma e o texto de outra.
  */
 
+/** Doze números, um por mês, do mais antigo para o mais novo. */
+export type HistoricoDeVisitas = number[];
+
+export const MESES_DE_HISTORICO = 12;
+
 export interface CardDoRadar {
 	id: string;
 	messageId: string | null;
@@ -26,6 +31,15 @@ export interface CardDoRadar {
 	corpo: string;
 	status: string;
 	detectadaEm: Date;
+	/**
+	 * Quantas vezes ela veio em cada um dos últimos doze meses.
+	 *
+	 * Lido **na hora de mostrar**, e não gravado junto da oportunidade. O card
+	 * pode ficar aberto o dia inteiro, e uma cliente que apareceu de manhã tem
+	 * que aparecer no gráfico à tarde — congelar na detecção daria um histórico
+	 * que envelhece dentro da tela.
+	 */
+	historico: HistoricoDeVisitas;
 }
 
 export async function lerRadar(tx: TenantTx): Promise<CardDoRadar[]> {
@@ -53,10 +67,16 @@ export async function lerRadar(tx: TenantTx): Promise<CardDoRadar[]> {
 		order by o.score_cents desc
 	`.execute(tx);
 
+	const historicos = await historicoDeVisitas(
+		tx,
+		rows.map((r) => r.client_id).filter((id): id is string => id !== null),
+	);
+
 	return rows.map((r) => ({
 		id: r.id,
 		messageId: r.message_id,
 		clientId: r.client_id,
+		historico: (r.client_id ? historicos.get(r.client_id) : undefined) ?? mesesVazios(),
 		cliente: r.cliente ?? "A clínica",
 		especie: r.kind,
 		valorEsperadoCents: Number(r.score_cents),
@@ -285,4 +305,56 @@ export async function lerRelatorioDaNoite(
 	`.execute(tx);
 	const r = rows[0];
 	return r === undefined ? null : { dia: r.dia, corpo: r.body };
+}
+
+function mesesVazios(): HistoricoDeVisitas {
+	return Array.from({ length: MESES_DE_HISTORICO }, () => 0);
+}
+
+/**
+ * Visitas por mês, para as clientes que estão na tela.
+ *
+ * Uma consulta para as cinco, e não uma por card: o Radar mostra no máximo
+ * cinco, mas "no máximo cinco" é a razão de caber uma consulta — não a razão de
+ * caber cinco.
+ *
+ * A grade de meses é gerada **no banco**, com `generate_series`, para que mês
+ * sem visita apareça como zero em vez de sumir. Um gráfico que pula os meses
+ * vazios é um gráfico que esconde exatamente o que se quer ver aqui.
+ */
+export async function historicoDeVisitas(
+	tx: TenantTx,
+	clientIds: readonly string[],
+): Promise<Map<string, HistoricoDeVisitas>> {
+	if (clientIds.length === 0) return new Map();
+
+	const { rows } = await sql<{ client_id: string; posicao: number; visitas: string }>`
+		with meses as (
+			select
+				generate_series(0, ${MESES_DE_HISTORICO - 1}) as atras
+		),
+		grade as (
+			select c.id as client_id,
+			       ${MESES_DE_HISTORICO - 1} - m.atras as posicao,
+			       date_trunc('month', current_date) - make_interval(months => m.atras) as inicio
+			from unnest(${sql.val([...clientIds])}::uuid[]) as c(id)
+			cross join meses m
+		)
+		select g.client_id, g.posicao,
+		       count(a.id)::text as visitas
+		from grade g
+		left join attendances a
+		  on a.client_id = g.client_id
+		 and a.performed_at >= g.inicio
+		 and a.performed_at < g.inicio + interval '1 month'
+		group by g.client_id, g.posicao
+	`.execute(tx);
+
+	const fora = new Map<string, HistoricoDeVisitas>();
+	for (const r of rows) {
+		const atual = fora.get(r.client_id) ?? mesesVazios();
+		atual[r.posicao] = Number(r.visitas);
+		fora.set(r.client_id, atual);
+	}
+	return fora;
 }

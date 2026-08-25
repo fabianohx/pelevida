@@ -1,6 +1,6 @@
 "use client";
 
-import { emReais } from "@pelevia/core/browser";
+import { AGUARDANDO_APROVACAO, emReais, ROTULO_DA_ESPECIE } from "@pelevia/core/browser";
 import { useActionState, useState } from "react";
 import { aprovar, editarEAprovar, type Resposta, recusar } from "./actions";
 
@@ -27,6 +27,8 @@ export interface CardNaTela {
 	evidencia: Record<string, string>;
 	corpo: string;
 	motivoDaRota: string;
+	/** Visitas por mês nos últimos doze. Vazio quando a oportunidade é da clínica. */
+	historico: number[];
 }
 
 export function Card({ card }: { card: CardNaTela }) {
@@ -59,15 +61,45 @@ export function Card({ card }: { card: CardNaTela }) {
 		<li className="rounded-md border border-hairline bg-surface-card p-lg">
 			{/* 1. O valor, e a conta dele. */}
 			<div className="flex items-baseline justify-between gap-md">
-				<h3 className="m-0 text-body-sm font-medium text-ink">{card.cliente}</h3>
+				<div>
+					<h3 className="m-0 text-body-sm font-medium text-ink">{card.cliente}</h3>
+					{/*
+					  A espécie estava chegando ao componente e não era desenhada.
+					  "esfriando" e "aniversário" pedem conversas diferentes, e ler o
+					  parágrafo inteiro para descobrir qual é custa os dez segundos que
+					  o card tem.
+					*/}
+					<p className="m-0 mt-xxs text-micro text-muted">
+						{ROTULO_DA_ESPECIE[card.especie as keyof typeof ROTULO_DA_ESPECIE] ?? card.especie}
+					</p>
+				</div>
 				<span className="text-display-sm font-medium tabular-nums text-ink">
 					{emReais(card.valorEsperadoCents)}
 				</span>
 			</div>
-			<p className="mt-xs mb-md text-caption-sm text-muted">
-				{/* Estimativa é rotulada como estimativa. Sempre. */}
-				{Math.round(card.probabilidade * 100)}% de chance estimada
-			</p>
+
+			{/*
+			  A barra existe para **comparar**, não para precisar: 12% e 40% se
+			  distinguem antes de a pessoa ler o número. O número fica do lado
+			  porque a régua do produto é que todo número mostra a conta — e porque
+			  estimativa é rotulada como estimativa, sempre.
+			*/}
+			<div className="mt-sm mb-base flex items-center gap-sm">
+				<span
+					className="h-[4px] w-[84px] shrink-0 overflow-hidden rounded-full bg-hairline-soft"
+					aria-hidden="true"
+				>
+					<span
+						className="block h-full rounded-full bg-primary"
+						style={{ width: `${Math.max(2, Math.round(card.probabilidade * 100))}%` }}
+					/>
+				</span>
+				<span className="text-micro tabular-nums text-muted">
+					{Math.round(card.probabilidade * 100)}% de chance estimada
+				</span>
+			</div>
+
+			{card.historico.length > 0 ? <Historico meses={card.historico} /> : null}
 
 			{/*
 			  2. Por que agora.
@@ -91,9 +123,20 @@ export function Card({ card }: { card: CardNaTela }) {
 			  regra que segurou a mensagem, e é olhando essa frase que ela decide
 			  se confia em soltar o piloto automático mais um passo.
 			*/}
-			<p className="m-0 mb-md rounded-md bg-surface-soft px-base py-md text-caption-sm leading-[1.45] text-ink-body">
-				<b className="font-semibold text-ink">Ficou no Radar:</b> {card.motivoDaRota}
-			</p>
+			{/*
+			  Só quando o motivo diz alguma coisa.
+
+			  A tarja é o que separa um motor de uma caixa-preta — mas
+			  "Aguardando aprovação" aparecia em todos os cards, sempre igual, e
+			  linha que nunca varia não é transparência, é ruído. O que vale
+			  mostrar é o motivo diferente: o guarda-corpo mandando dinheiro para
+			  uma pessoa decidir, por exemplo.
+			*/}
+			{card.motivoDaRota !== AGUARDANDO_APROVACAO ? (
+				<p className="m-0 mb-md rounded-md bg-surface-soft px-base py-md text-caption-sm leading-[1.45] text-ink-body">
+					<b className="font-semibold text-ink">Ficou no Radar:</b> {card.motivoDaRota}
+				</p>
+			) : null}
 
 			{/* 4. A mensagem pronta. */}
 			{modo === "editando" ? (
@@ -185,6 +228,79 @@ export function Card({ card }: { card: CardNaTela }) {
 			)}
 		</li>
 	);
+}
+
+/**
+ * Doze meses de visitas, uma barra por mês.
+ *
+ * O que ela responde é a pergunta que "há 146 dias" faz a pessoa calcular:
+ * *ela vinha sempre?* Uma cliente que vinha todo mês e parou e outra que aparece
+ * de vez em quando têm o mesmo "146 dias" e não têm a mesma conversa.
+ *
+ * A escala é a **própria cliente** — a barra cheia é o mês em que ela mais veio.
+ * Uma escala comum a todas faria a cliente de uma visita por mês virar um traço
+ * plano ao lado da de pacote intensivo, que é justamente onde o sinal está.
+ */
+function Historico({ meses }: { meses: number[] }) {
+	const teto = Math.max(...meses, 1);
+	const total = meses.reduce((a, b) => a + b, 0);
+	if (total === 0) return null;
+
+	return (
+		<div className="mb-md">
+			<div className="mb-xs flex items-baseline justify-between text-micro text-muted">
+				<span>Visitas por mês</span>
+				<span>últimos 12 meses</span>
+			</div>
+			{/*
+			 * Os meses embaixo não são enfeite: sem eles, doze barras finas com
+			 * cinco vazias no fim são um borrão. É o rótulo que transforma "parou"
+			 * em "parou em março".
+			 */}
+			<div
+				className="flex h-[34px] items-end gap-[3px]"
+				role="img"
+				aria-label={`Visitas por mês nos últimos doze meses: ${meses.join(", ")}.`}
+			>
+				{meses.map((n, i) => (
+					<span
+						// biome-ignore lint/suspicious/noArrayIndexKey: a posição é o mês; é a identidade
+						key={i}
+						/*
+						 * Sem raio: `--r-xs` é 4px e a barra tem ~5px de largura — um
+						 * canto arredondado aí vira uma cúpula. Reto é `--r-none`, que
+						 * está na grade; `1px` não está, e classe fora do vocabulário
+						 * não falha, só não pinta.
+						 */
+						className={n === 0 ? "h-[2px] flex-1 bg-hairline-soft" : "flex-1 bg-primary"}
+						style={n === 0 ? undefined : { height: `${Math.max(12, (n / teto) * 100)}%` }}
+					/>
+				))}
+			</div>
+			<div className="mt-xxs flex gap-[3px]" aria-hidden="true">
+				{meses.map((_, i) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: a posição é o mês; é a identidade
+					<span key={i} className="flex-1 text-center text-[9px] leading-none text-muted-soft">
+						{rotuloDoMes(i, meses.length)}
+					</span>
+				))}
+			</div>
+		</div>
+	);
+}
+
+/**
+ * O nome do mês daquela barra.
+ *
+ * A última posição é o mês corrente, então a contagem anda para trás a partir
+ * de hoje. Fica no cliente de propósito: o rótulo é do relógio de quem olha, e
+ * uma clínica que abre a tela às 23h59 do dia 31 não deve ver o mês de ontem.
+ */
+function rotuloDoMes(posicao: number, total: number): string {
+	const d = new Date();
+	d.setDate(1);
+	d.setMonth(d.getMonth() - (total - 1 - posicao));
+	return d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
 }
 
 const PRIMARIO =
