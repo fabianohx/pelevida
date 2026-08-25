@@ -186,8 +186,60 @@ export async function editarMensagem(
 }
 
 /** Põe a mensagem na fila de envio. O `check` do banco recusa bloqueada. */
-export async function enfileirarMensagem(tx: TenantTx, messageId: string): Promise<void> {
-	await sql`update messages set queued_at = now() where id = ${messageId}`.execute(tx);
+/**
+ * Põe a mensagem na fila, com hora de partida.
+ *
+ * `sendAfter` vem de `quandoSai`, calculado na aprovação: é ele que dá a janela
+ * de desfazer e é ele que respeita o silêncio da noite. O remetente só pega o
+ * que já passou da hora.
+ */
+export async function enfileirarMensagem(
+	tx: TenantTx,
+	messageId: string,
+	sendAfter: Date,
+): Promise<void> {
+	await sql`
+		update messages set queued_at = now(), send_after = ${sendAfter} where id = ${messageId}
+	`.execute(tx);
+}
+
+/**
+ * Tira a mensagem da fila e devolve o card ao Radar.
+ *
+ * Só enquanto ela **não saiu e ainda não pode sair**. Depois de `send_after`, o
+ * remetente pode já ter pegado a linha, e um desfazer que chega tarde é pior
+ * que nenhum: a pessoa fica achando que cancelou.
+ *
+ * As duas escritas na mesma transação. Mensagem fora da fila com card resolvido
+ * é uma oportunidade que sumiu sem ninguém decidir nada.
+ */
+export async function desfazerEnvio(
+	tx: TenantTx,
+	opportunityId: string,
+	agora: Date,
+): Promise<boolean> {
+	const { rows } = await sql<{ id: string }>`
+		update messages set queued_at = null, send_after = null
+		where opportunity_id = ${opportunityId}
+		  and sent_at is null
+		  and send_after is not null
+		  and send_after > ${agora}
+		returning id
+	`.execute(tx);
+
+	if (rows.length === 0) return false;
+
+	await sql`
+		update opportunities set status = 'open', resolved_at = null, resolved_by = null
+		where id = ${opportunityId}
+	`.execute(tx);
+
+	await sql`
+		insert into platform_audit (event, opportunity_id, detail)
+		values ('card_undone', ${opportunityId}, '{}'::jsonb)
+	`.execute(tx);
+
+	return true;
 }
 
 export interface OportunidadeParaGravar {

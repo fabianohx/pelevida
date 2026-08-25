@@ -9,8 +9,11 @@ import {
 	horaLocal,
 	MAX_CHARS,
 	QUANTIDADE_DE_REGRAS,
+	quandoSai,
+	SEGUNDOS_PARA_DESFAZER,
 	SEM_TEXTO,
 	SEMPRE_MANUAL,
+	SILENCIO_TERMINA,
 } from "./guarda-corpo";
 
 /** 14h em São Paulo. */
@@ -340,5 +343,68 @@ describe("o que dá para barrar antes de escrever a mensagem", () => {
 		expect(codigos).toContain("no_consent");
 		expect(codigos).not.toContain("no_promised_result");
 		expect(codigos).not.toContain("empty_body");
+	});
+});
+
+describe("quando a mensagem sai", () => {
+	/**
+	 * O guarda-corpo julga o horário na varredura, às três da manhã. A aprovação
+	 * acontece quando a recepcionista abre a tela — que pode ser onze da noite.
+	 * Sem esta conta, o silêncio que a varredura respeitou seria furado pelo
+	 * clique.
+	 */
+	const SP = "America/Sao_Paulo";
+
+	it("de dia, sai depois da janela de arrependimento", () => {
+		/** 14h em São Paulo. */
+		const p = quandoSai(new Date("2026-09-01T17:00:00Z"), SP);
+
+		expect(p.adiada).toBe(false);
+		expect(p.quando.getTime() - Date.parse("2026-09-01T17:00:00Z")).toBe(
+			SEGUNDOS_PARA_DESFAZER * 1000,
+		);
+	});
+
+	/**
+	 * Hora quebrada de propósito: com 23h em ponto, somar horas inteiras já cai
+	 * em minuto zero por acidente, e o teste passa sem a linha que zera. Foi o
+	 * que aconteceu na primeira versão deste arquivo.
+	 */
+	it("à noite, empurra para as oito em ponto do dia seguinte", () => {
+		/** 23h17m40s em São Paulo. */
+		const p = quandoSai(new Date("2026-09-01T02:17:40Z"), SP);
+
+		expect(p.adiada).toBe(true);
+		expect(horaLocal(p.quando, SP)).toBe(SILENCIO_TERMINA);
+		/** Em ponto: sai às 8h, não às 8h18m10s. */
+		expect(p.quando.toISOString()).toMatch(/T11:00:00\.000Z$/);
+	});
+
+	it("de madrugada, sai às oito do mesmo dia", () => {
+		/** 5h em São Paulo. */
+		const p = quandoSai(new Date("2026-09-01T08:00:00Z"), SP);
+
+		expect(p.adiada).toBe(true);
+		expect(horaLocal(p.quando, SP)).toBe(SILENCIO_TERMINA);
+		/** Menos de um dia à frente: é hoje de manhã, não amanhã. */
+		expect(p.quando.getTime() - Date.parse("2026-09-01T08:00:00Z")).toBeLessThan(86_400_000);
+	});
+
+	/**
+	 * A janela de trinta segundos entra **antes** da checagem de horário. Sem
+	 * isso, aprovar às 20h59m45s daria uma partida às 21h00m15s — dentro do
+	 * silêncio, pela porta dos fundos.
+	 */
+	it("os trinta segundos podem empurrar para dentro do silêncio, e aí adia", () => {
+		/** 20h59m45s em São Paulo. */
+		const p = quandoSai(new Date("2026-09-01T23:59:45Z"), SP);
+		expect(p.adiada).toBe(true);
+	});
+
+	it("o fuso é o da clínica, não o do servidor", () => {
+		/** 23h em São Paulo é 21h em Fernando de Noronha — silêncio nos dois. */
+		const meioDiaEmManaus = new Date("2026-09-01T16:00:00Z");
+		expect(quandoSai(meioDiaEmManaus, "America/Manaus").adiada).toBe(false);
+		expect(quandoSai(meioDiaEmManaus, "Pacific/Auckland").adiada).toBe(true);
 	});
 });

@@ -1,5 +1,11 @@
 import { type Action, assertCan, type Role } from "@pelevia/core";
-import { contextoDaClinica, nomeDaClinicaAtiva, type TenantTx, withTenant } from "@pelevia/tenancy";
+import {
+	contextoDaClinica,
+	type Located,
+	nomeDaClinicaAtiva,
+	type TenantTx,
+	withTenant,
+} from "@pelevia/tenancy";
 import { redirect } from "next/navigation";
 import { lerSessao } from "./session";
 
@@ -47,14 +53,20 @@ export async function exigirClinica(): Promise<Contexto> {
  *
  * Confere a permissão **antes** de abrir a transação: negar depois de já ter
  * lido é tarde, e negar depois de já ter escrito é pior.
+ *
+ * O terceiro argumento é a **localização** da clínica, e o que mais importa
+ * dela é o fuso. Quem precisa da hora local — "hoje" da agenda, o horário em
+ * que uma mensagem pode sair — precisava abrir um `withTenant` próprio só para
+ * alcançá-lo, e um caminho paralelo ao portão é como o portão deixa de ser o
+ * único caminho.
  */
 export async function comClinica<T>(
 	action: Action,
-	fn: (tx: TenantTx, ctx: Contexto) => Promise<T>,
+	fn: (tx: TenantTx, ctx: Contexto, loc: Located) => Promise<T>,
 ): Promise<T> {
 	const ctx = await exigirClinica();
 	assertCan(ctx.role, action);
-	return withTenant(ctx.tenantId, (tx) => fn(tx, ctx));
+	return withTenant(ctx.tenantId, (tx, loc) => fn(tx, ctx, loc));
 }
 
 /**

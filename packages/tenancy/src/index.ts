@@ -334,6 +334,7 @@ export {
 export {
 	type CardDoRadar,
 	type DecisaoDoCard,
+	desfazerEnvio,
 	editarMensagem,
 	enfileirarMensagem,
 	gravarMensagem,

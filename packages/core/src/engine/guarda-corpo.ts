@@ -324,3 +324,58 @@ export function avaliarMensagem(c: ContextoDaMensagem): VeredictoDoGuardaCorpo {
 
 /** Quantas regras existem. Um teste conta, para regra nova não entrar sem teste. */
 export const QUANTIDADE_DE_REGRAS = REGRAS.length;
+
+/**
+ * Quanto tempo a mensagem fica parada antes de sair.
+ *
+ * Trinta segundos é a janela de arrependimento. "Enviar" é irreversível — a
+ * mensagem chega no WhatsApp de uma pessoa — e ação irreversível sem volta é o
+ * que produz a ligação de suporte que começa com "cliquei sem querer".
+ *
+ * Curta de propósito: mais que isso e o card fica num limbo em que a
+ * recepcionista não sabe se já foi. Menos, e não dá tempo de perceber o erro.
+ */
+export const SEGUNDOS_PARA_DESFAZER = 30;
+
+export interface Partida {
+	/** Quando a mensagem pode sair. */
+	quando: Date;
+	/** `true` quando o horário empurrou para o dia seguinte. */
+	adiada: boolean;
+}
+
+/**
+ * Quando esta mensagem sai, decidido **na hora de aprovar**.
+ *
+ * O guarda-corpo julga o horário na varredura, às três da manhã. A aprovação
+ * acontece quando a recepcionista abre a tela — que pode ser onze da noite. Sem
+ * esta conta, aprovar às 23h enfileiraria uma mensagem para sair às 23h, e o
+ * silêncio que a varredura respeitou seria furado pelo clique.
+ *
+ * O que sai daqui é o `send_after` da mensagem, e é ele que o remetente
+ * obedece. A tela mostra o mesmo horário para a pessoa, porque "enviada" sem
+ * dizer quando é a origem da pergunta "será que saiu?".
+ */
+export function quandoSai(agora: Date, fuso: string): Partida {
+	const quando = new Date(agora.getTime() + SEGUNDOS_PARA_DESFAZER * 1000);
+	const h = horaLocal(quando, fuso);
+
+	if (h < SILENCIO_COMECA && h >= SILENCIO_TERMINA) return { quando, adiada: false };
+
+	/**
+	 * Anda de hora em hora até cair na janela permitida, em vez de calcular a
+	 * meia-noite local. Fuso com meia hora de diferença e dia de mudança de
+	 * horário fazem a conta direta errar por uma hora, e errar por uma hora aqui
+	 * é mandar mensagem às sete da manhã.
+	 */
+	const proxima = new Date(quando);
+	for (let i = 0; i < 24; i++) {
+		proxima.setTime(proxima.getTime() + 3_600_000);
+		if (horaLocal(proxima, fuso) === SILENCIO_TERMINA) {
+			/** No topo da hora: sai às 8h em ponto, não às 8h47. */
+			proxima.setMinutes(0, 0, 0);
+			return { quando: proxima, adiada: true };
+		}
+	}
+	return { quando, adiada: false };
+}

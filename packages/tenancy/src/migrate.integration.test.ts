@@ -148,6 +148,18 @@ async function colunasDe(datasourceId: string, schema: string): Promise<string[]
 	return rows.map((r) => r.chave);
 }
 
+/** As restrições de um schema, como `tabela.restricao`. */
+async function restricoesDe(datasourceId: string, schema: string): Promise<string[]> {
+	const shard = shards.get(datasourceId) as Db;
+	const { rows } = await sql<{ chave: string }>`
+		select c.relname || '.' || t.conname as chave
+		from pg_constraint t
+		join pg_class c on c.oid = t.conrelid
+		where t.connamespace = ${schema}::regnamespace order by 1
+	`.execute(shard);
+	return rows.map((r) => r.chave);
+}
+
 /**
  * Ocupa, no template, algo que a próxima migração vai criar.
  *
@@ -155,17 +167,21 @@ async function colunasDe(datasourceId: string, schema: string): Promise<string[]
  * escrevê-lo à mão: um teste preso ao nome da última migração quebra toda vez
  * que uma migração nova entra, e o que ele deveria testar não mudou.
  *
- * Tabela **ou** coluna: a primeira versão só sabia sabotar tabela, e a primeira
- * migração que só acrescenta coluna (0020) a deixou sem saber o que fazer. A
- * migração seguinte pode ser de qualquer um dos dois tipos.
+ * Tabela, coluna **ou restrição**, nessa ordem. A primeira versão só sabia
+ * sabotar tabela, e a primeira migração que só acrescenta coluna (0020) a
+ * deixou sem saber o que fazer. A restrição entrou pelo mesmo motivo, em
+ * `0027`: o terceiro passo do ciclo online-safe da regra 8 é exatamente uma
+ * migração que só restringe, e ela vai se repetir.
  */
 async function sabotarTemplate(datasourceId: string): Promise<string> {
 	const shard = shards.get(datasourceId) as Db;
 	const tabelasDepois = await tabelasDe(datasourceId, TEMPLATE_SCHEMA);
 	const colunasDepois = await colunasDe(datasourceId, TEMPLATE_SCHEMA);
+	const restricoesDepois = await restricoesDe(datasourceId, TEMPLATE_SCHEMA);
 	await rebobinar(datasourceId, TEMPLATE_SCHEMA);
 	const tabelasAntes = await tabelasDe(datasourceId, TEMPLATE_SCHEMA);
 	const colunasAntes = await colunasDe(datasourceId, TEMPLATE_SCHEMA);
+	const restricoesAntes = await restricoesDe(datasourceId, TEMPLATE_SCHEMA);
 
 	const tabelaNova = tabelasDepois.find((t) => !tabelasAntes.includes(t));
 	if (tabelaNova) {
@@ -174,15 +190,31 @@ async function sabotarTemplate(datasourceId: string): Promise<string> {
 	}
 
 	const colunaNova = colunasDepois.find((c) => !colunasAntes.includes(c));
-	if (!colunaNova) {
-		throw new Error("A última migração não cria tabela nem coluna; escolha outra sabotagem.");
+	if (colunaNova) {
+		const [tabela, coluna] = colunaNova.split(".") as [string, string];
+		await sql`
+			alter table ${sql.id(TEMPLATE_SCHEMA)}.${sql.id(tabela)} add column ${sql.id(coluna)} int
+		`.execute(shard);
+		return colunaNova;
 	}
 
-	const [tabela, coluna] = colunaNova.split(".") as [string, string];
+	const novaRestricao = restricoesDepois.find((c) => !restricoesAntes.includes(c));
+	if (!novaRestricao) {
+		throw new Error(
+			"A última migração não cria tabela, coluna nem restrição; escolha outra sabotagem.",
+		);
+	}
+
+	/**
+	 * `check (true)` é sempre satisfeito, então a sabotagem é o **nome** estar
+	 * ocupado — que é exatamente o que faz a migração de verdade falhar.
+	 */
+	const [tabela, restricao] = novaRestricao.split(".") as [string, string];
 	await sql`
-		alter table ${sql.id(TEMPLATE_SCHEMA)}.${sql.id(tabela)} add column ${sql.id(coluna)} int
+		alter table ${sql.id(TEMPLATE_SCHEMA)}.${sql.id(tabela)}
+			add constraint ${sql.id(restricao)} check (true)
 	`.execute(shard);
-	return colunaNova;
+	return novaRestricao;
 }
 
 async function versaoDe(datasourceId: string, schema: string): Promise<string | null> {

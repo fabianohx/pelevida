@@ -886,3 +886,65 @@ Os cinco últimos ficam registrados, não feitos.
   02h UTC, então `current_date` no banco era o dia seguinte ao que eu queria. As
   linhas velhas sobreviveram, o `on conflict do nothing` não reescreveu, e eu
   passei vinte minutos procurando um bug no código que estava certo.
+
+## As cinco da revisão do Radar (2026-08-25)
+
+### Desfazer, e o buraco que ele revelou
+
+"Enviar" é irreversível — a mensagem chega no WhatsApp de uma pessoa. A janela
+de arrependimento não é um estado de tela: é `messages.send_after`, que o
+remetente obedece. Trinta segundos no caso normal; até a manhã seguinte quando
+a mensagem foi adiada.
+
+Fazendo isso apareceu um furo real: **o guarda-corpo julga o horário na
+varredura, às três da manhã, e o envio acontece na aprovação**. Aprovar às 23h
+enfileirava uma mensagem para sair às 23h — o silêncio que a varredura
+respeitou, furado pelo clique. `quandoSai` calcula a partida no momento da
+aprovação, e é a mesma hora que a tela mostra: "Sai amanhã às 08:00".
+
+Os trinta segundos entram **antes** da checagem de horário. Sem isso, aprovar às
+20h59m45s daria partida às 21h00m15s, dentro do silêncio, pela porta dos fundos.
+Tem teste, e a mutação que inverte a ordem fica vermelha.
+
+### Rule 8 aplicada à força
+
+A primeira versão punha coluna e restrição na mesma migração, e falhou contra as
+linhas que o código antigo já tinha enfileirado sem `send_after` — exatamente o
+que o ciclo adiciona/preenche/restringe evita. Virou `0026` (coluna, backfill,
+índice) e `0027` (a restrição, com `not valid` seguido de `validate` para não
+segurar `ACCESS EXCLUSIVE` na tabela que mais cresce).
+
+A tentativa falhada deixou o template do shard com a restrição e a clínica sem —
+divergência entre os dois, que é o que o teste de dump existe para pegar.
+
+`migrate.integration.test.ts` também precisou aprender a sabotar **restrição**:
+ele descobre o que a última migração cria comparando o schema antes e depois de
+rebobinar, e só sabia lidar com tabela e coluna. O terceiro passo do ciclo é
+sempre uma migração que só restringe; vai se repetir.
+
+### `revalidatePath` matava o desfazer
+
+Recarregar a lista tirava o card aprovado de `lerRadar`, o componente desmontava,
+e o botão que tinha acabado de aparecer ia junto. Quem mostra o desfecho é o
+próprio card, que continua montado — a lista volta ao servidor quando a pessoa
+navega, ou no desfazer, que precisa dela de volta.
+
+### `Desfazer (28448s)`
+
+Quando a mensagem é adiada para o dia seguinte, a janela é de horas, e a tela
+mostrava a contagem exata em segundos: um número preciso e inútil. O relógio só
+aparece abaixo de noventa segundos; acima disso é só "Desfazer", e o `setTimeout`
+acorda de trinta em trinta em vez de mil vezes para redesenhar a mesma palavra.
+
+### O portão passou a entregar o fuso
+
+`comClinica` dava `(tx, ctx)`. Quem precisava da hora local abria um `withTenant`
+próprio para alcançar `loc.timezone` — um caminho paralelo ao portão, que é como
+o portão deixa de ser o único caminho. Agora é `(tx, ctx, loc)`.
+
+### As outras três
+
+O nome do card virou link para a ficha; as retidas pelo teto aparecem também
+quando há cards na tela; e o R$ do cabeçalho diz que é soma de valor × chance —
+era o único número da tela sem a conta à mostra, numa tela cuja regra é que todo
+número mostra de onde saiu.

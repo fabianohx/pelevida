@@ -1,8 +1,9 @@
 "use client";
 
 import { AGUARDANDO_APROVACAO, emReais, ROTULO_DA_ESPECIE } from "@pelevia/core/browser";
-import { useActionState, useState } from "react";
-import { aprovar, editarEAprovar, type Resposta, recusar } from "./actions";
+import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
+import { aprovar, desfazer, editarEAprovar, type Resposta, recusar } from "./actions";
 
 /**
  * O card do Radar.
@@ -27,6 +28,8 @@ export interface CardNaTela {
 	evidencia: Record<string, string>;
 	corpo: string;
 	motivoDaRota: string;
+	/** Nulo em oportunidade da clínica — buraco na agenda não tem ficha. */
+	clientId: string | null;
 	/** Visitas por mês nos últimos doze. Vazio quando a oportunidade é da clínica. */
 	historico: number[];
 }
@@ -35,6 +38,7 @@ export function Card({ card }: { card: CardNaTela }) {
 	const [aprovado, aoAprovar, aprovando] = useActionState(aprovar, VAZIO);
 	const [editado, aoEditar, editando] = useActionState(editarEAprovar, VAZIO);
 	const [recusado, aoRecusar, recusando] = useActionState(recusar, VAZIO);
+	const [desfeito, aoDesfazer, desfazendo] = useActionState(desfazer, VAZIO);
 
 	const [modo, setModo] = useState<"lendo" | "editando" | "recusando">("lendo");
 	const [corpo, setCorpo] = useState(card.corpo);
@@ -45,14 +49,33 @@ export function Card({ card }: { card: CardNaTela }) {
 			? editado
 			: recusado.feito
 				? recusado
-				: { erro: aprovado.erro ?? editado.erro ?? recusado.erro };
+				: { erro: aprovado.erro ?? editado.erro ?? recusado.erro ?? desfeito.erro };
 
-	if (resposta.feito) {
+	/**
+	 * Depois de decidir, o card vira uma linha — com o desfazer enquanto ele
+	 * existir. É a única tela do produto onde uma ação irreversível fica
+	 * visível depois de acontecer, e é de propósito: some do jeito certo, mas
+	 * não some antes de a pessoa poder mudar de ideia.
+	 */
+	if (resposta.feito && !desfeito.feito) {
 		return (
 			<li className="rounded-md border border-hairline bg-surface-card px-lg py-md">
-				<p className="m-0 text-body-sm text-muted">
-					{card.cliente} · {resposta.feito}
-				</p>
+				<div className="flex flex-wrap items-center justify-between gap-sm">
+					<p className="m-0 text-body-sm text-muted">
+						{card.cliente} · {resposta.feito}
+					</p>
+					{resposta.desfazerAte ? (
+						<form action={aoDesfazer}>
+							<input type="hidden" name="opportunityId" value={card.id} />
+							<Desfazer ate={resposta.desfazerAte} rodando={desfazendo} />
+						</form>
+					) : null}
+				</div>
+				{desfeito.erro ? (
+					<p role="alert" className="m-0 mt-xs text-caption-sm text-error">
+						{desfeito.erro}
+					</p>
+				) : null}
 			</li>
 		);
 	}
@@ -62,7 +85,22 @@ export function Card({ card }: { card: CardNaTela }) {
 			{/* 1. O valor, e a conta dele. */}
 			<div className="flex items-baseline justify-between gap-md">
 				<div>
-					<h3 className="m-0 text-body-sm font-medium text-ink">{card.cliente}</h3>
+					{/*
+					  O nome abre a ficha.
+					 
+					  Antes de mandar mensagem para quem sumiu há 146 dias, a recepção
+					  quer ver o histórico — e a alternativa era decorar o nome e
+					  procurar em Clientes, o que ninguém faz: manda assim mesmo.
+					*/}
+					<h3 className="m-0 text-body-sm font-medium text-ink">
+						{card.clientId === null ? (
+							card.cliente
+						) : (
+							<Link href={`/clientes/${card.clientId}`} className="hover:underline">
+								{card.cliente}
+							</Link>
+						)}
+					</h3>
 					{/*
 					  A espécie estava chegando ao componente e não era desenhada.
 					  "esfriando" e "aniversário" pedem conversas diferentes, e ler o
@@ -227,6 +265,44 @@ export function Card({ card }: { card: CardNaTela }) {
 				</form>
 			)}
 		</li>
+	);
+}
+
+/**
+ * O botão de desfazer, com o tempo que sobra.
+ *
+ * A contagem é **do relógio de quem olha**, e não de um número que o servidor
+ * mandou uma vez: a pessoa pode ter saído da aba e voltado, e um "29s" parado
+ * na tela é pior que nenhum — ele promete um tempo que já acabou.
+ *
+ * Some sozinho quando acaba. Botão que continua ali depois da hora convida o
+ * clique que vai falhar.
+ */
+function Desfazer({ ate, rodando }: { ate: number; rodando: boolean }) {
+	const [restam, setRestam] = useState(() => Math.max(0, Math.ceil((ate - Date.now()) / 1000)));
+
+	useEffect(() => {
+		if (restam <= 0) return;
+		const t = setTimeout(() => setRestam(Math.max(0, Math.ceil((ate - Date.now()) / 1000))), 1000);
+		return () => clearTimeout(t);
+	}, [ate, restam]);
+
+	if (restam <= 0) return null;
+
+	/**
+	 * O relógio só aparece quando ele significa pressa.
+	 *
+	 * A janela é de trinta segundos no caso normal — e de horas quando a
+	 * mensagem foi adiada para o dia seguinte, porque até lá dá para cancelar.
+	 * `Desfazer (28448s)` foi o que a tela mostrou na primeira vez: um número
+	 * exato e inútil, que faz a pessoa calcular em vez de decidir.
+	 */
+	const rotulo = restam > 90 ? "Desfazer" : `Desfazer (${restam}s)`;
+
+	return (
+		<button type="submit" disabled={rodando} className={TERCIARIO}>
+			{rodando ? "Cancelando…" : rotulo}
+		</button>
 	);
 }
 

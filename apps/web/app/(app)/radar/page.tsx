@@ -1,5 +1,5 @@
 import { comClinica } from "@pelevia/app-kit";
-import { dia as diaDe, emReais } from "@pelevia/core";
+import { dia as diaDe, emReais, TETO_DO_RADAR } from "@pelevia/core";
 import { lerRadar, lerRelatorioDaNoite, lerResumoDaNoite } from "@pelevia/tenancy";
 import { Card } from "./card";
 
@@ -50,6 +50,7 @@ export default async function Radar() {
 									id: c.id,
 									cliente: c.cliente,
 									especie: c.especie,
+									clientId: c.clientId,
 									historico: c.historico,
 									valorEsperadoCents: c.valorEsperadoCents,
 									probabilidade: c.probabilidade,
@@ -61,6 +62,35 @@ export default async function Radar() {
 						))}
 					</ul>
 				)}
+
+				{/*
+				  A conta do número do cabeçalho.
+				 
+				  "R$ 1.964,50 em jogo" é soma de valor × chance, e era o único
+				  número da tela sem a conta à mostra — numa tela cuja regra é que
+				  todo número mostra de onde saiu.
+				*/}
+				{cards.length > 0 ? (
+					<p className="mt-md mb-0 text-caption-sm text-muted">
+						O valor em jogo é a soma de cada valor multiplicado pela chance dele. É estimativa, não
+						previsão.
+					</p>
+				) : null}
+
+				{/*
+				  As retidas só apareciam na tela vazia.
+				 
+				  Com cinco cards e três retidas, a dona via cinco e não sabia dos
+				  três — e o teto existe para ela não afogar, não para esconder o
+				  que ficou. O número é também o que diz se cinco é pouco.
+				*/}
+				{cards.length > 0 && resumo.retidas > 0 ? (
+					<p className="mt-xs mb-0 text-caption-sm text-muted">
+						Mais {resumo.retidas} {resumo.retidas === 1 ? "passou" : "passaram"} no guarda-corpo e{" "}
+						{resumo.retidas === 1 ? "ficou" : "ficaram"} para amanhã: o Radar mostra no máximo{" "}
+						{TETO_DO_RADAR} por dia.
+					</p>
+				) : null}
 			</section>
 		</>
 	);
