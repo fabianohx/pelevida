@@ -948,3 +948,59 @@ O nome do card virou link para a ficha; as retidas pelo teto aparecem também
 quando há cards na tela; e o R$ do cabeçalho diz que é soma de valor × chance —
 era o único número da tela sem a conta à mostra, numa tela cuja regra é que todo
 número mostra de onde saiu.
+
+## O remetente (2026-08-25)
+
+`send_after` era obedecido por ninguém: a mensagem ficava enfileirada para
+sempre, e o Radar era uma lista de intenções. `tools/remetente` é o consumidor
+que faltava — o terceiro depois de `tools/acervo` e `tools/noite`, pelo mesmo
+motivo e no mesmo formato.
+
+Quase tudo já existia: a porta `MessagingChannel`, os dois adaptadores, a rampa
+de aquecimento, `podeEnviar`, `contabilizarEnvio`, `suspenderCanal`. O que
+faltava era a consulta da fila e o laço.
+
+### O interruptor
+
+**Sem `PELEVIA_ENVIO_REAL=sim`, nada sai.** O processo lê a fila, aplica todas as
+regras, escreve no log o que teria mandado, e não toca no canal.
+
+Não é excesso de zelo: a base de desenvolvimento desta máquina tem mil trezentos
+e vinte e oito telefones de pessoas de verdade, importados do Belle. Um
+`start` distraído com um canal conectado por engano manda WhatsApp para todas
+elas. Não existe desfazer, e nenhuma linha de log conserta.
+
+A variável é de ambiente e não configuração de clínica de propósito: quem opera
+o processo é quem decide, e a decisão fica onde o processo sobe.
+
+### O que só apareceu testando
+
+**Telefone nenhum estava em E.164.** 1.328 de 1.328. A coluna se chama
+`phone_e164` e o próprio `normalizePhoneBR` diz "normalizado na escrita,
+sempre" — a importação do Belle simplesmente não o chamava. Nada reclamava
+porque nada lia o telefone ainda; quem reclamaria é o WhatsApp, na primeira
+mensagem, com `numero_invalido`. E o remetente tiraria cada mensagem da fila
+achando que o número é ruim.
+
+O conserto é uma linha na importação. A reimportação arrumou 1.226 — ela é
+reentrante por desenho, e `preserva: true` em `phone_e164` faz o valor novo
+sobrescrever o velho.
+
+**Sobraram 102, e eles são uma decisão, não um bug.** São celulares de antes do
+nono dígito: `(62)9101-6080`. `normalizePhoneBR` recusa de propósito, e o
+comentário dele explica: "não dá para completar sozinho, porque nem todo DDD
+ganhou o 9 na mesma data". Completar é mecânico hoje — a migração da ANATEL
+terminou em 2016 — mas é uma decisão sobre mandar mensagem para 102 pessoas
+reais, e quem escreveu a regra escolheu não chutar. Fica registrado, não feito.
+
+### O que ainda falta
+
+`canalDaClinica` devolve `null`: montar o adaptador a partir de
+`channels.credentials` exige resolver o segredo pelo gerenciador, como
+`motorDaClinica` faz para o modelo. Está explícito e vazio em vez de um `TODO`
+escondido — e enquanto devolve `null`, o processo roda em ensaio.
+
+Falta também o template da Meta. Fora da janela de 24h ela exige um, e o
+remetente manda `template: null`: o adaptador oficial recusa com
+`template_nao_aprovado` e a mensagem sai da fila com o motivo na tela. É melhor
+que mandar texto livre e a conta ser suspensa.

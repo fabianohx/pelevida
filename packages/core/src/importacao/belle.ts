@@ -17,6 +17,8 @@
  */
 
 /** As etiquetas que tiram a linha da receita. Uma basta. */
+import { toE164BR } from "../registry/telefone";
+
 export const NAO_E_VENDA = ["Cancelado", "Suspenso", "Desmarcado", "Marcado", "Em Aberto"] as const;
 
 const DATA_BR = /^(\d{2})\/(\d{2})\/(\d{4})$/;
@@ -202,7 +204,18 @@ export function lerAtendimentos(linhas: readonly Linha[]): {
 			servico: codigoENome(l[col.Serviço ?? 6]).nome,
 			profissional: String(l[col.Profissional ?? 8] ?? "").trim(),
 			status: String(l[col.Status ?? 12] ?? "").trim(),
-			telefone: texto(l[col.Celular ?? 13]),
+			/**
+			 * Normalizado **aqui**, na escrita, como o próprio `normalizePhoneBR`
+			 * manda. A coluna se chama `phone_e164` e o nome é um contrato; a
+			 * importação entrava com `(62)99299-6208` e nada reclamava, porque
+			 * nada lia o telefone ainda.
+			 *
+			 * Quem reclamaria é o WhatsApp, na primeira mensagem, com
+			 * `numero_invalido` — e o remetente tiraria a mensagem da fila
+			 * achando que o número é ruim. Mil e trezentas mensagens perdidas por
+			 * um `+55` que ninguém pôs.
+			 */
+			telefone: toE164BR(texto(l[col.Celular ?? 13])),
 		});
 	}
 

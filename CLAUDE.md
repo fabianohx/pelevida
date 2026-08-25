@@ -155,6 +155,26 @@ cada uma; acrescentar é uma decisão escrita, esquecer é um erro que o CI pega
   dia — em comentário de SQL e em prompt de agente. Se o texto precisa citar um
   identificador, cite com aspas.
 
+## Ao mexer no envio
+
+`tools/remetente` consome a fila; `packages/core/src/engine/canal.ts` tem as
+réguas; `packages/tenancy/src/canal-repo.ts` fala com o banco.
+
+- **`PELEVIA_ENVIO_REAL=sim` ou nada sai.** A base de desenvolvimento tem 1.328
+  telefones de pessoas de verdade. Sem a variável, o processo escreve no log o
+  que faria e não toca no canal. Não há desfazer para uma mensagem enviada.
+- **A rampa é conferida antes de ler a fila**, e o que sobra do dia é o tamanho
+  do lote. Número novo mandando 200 no primeiro dia é banido no primeiro dia, e
+  número de WhatsApp banido não volta.
+- **O intervalo entre envios é sorteado**, nunca fixo: cadência exata é a
+  assinatura que os detectores procuram.
+- **Telefone é normalizado na escrita**, com `toE164BR`. A coluna se chama
+  `phone_e164` e o nome é contrato. A importação do Belle não chamava, e 1.328
+  fichas entraram como `(62)99299-6208` — nada reclamou porque nada lia o
+  telefone ainda.
+- **Recusa definitiva tira da fila, temporária deixa.** Deixar um número
+  inválido na fila faz o remetente bater no mesmo erro para sempre.
+
 ## Ao rodar o motor
 
 `tools/noite` é o processo, `tools/noite/src/varrer.ts` é a costura, e

@@ -67,6 +67,11 @@ pnpm db:seed:comercial   # estoque, planos, vendas, oportunidades, campos da cli
 pnpm --filter @pelevia/acervo start            # laço, acorda a cada 10s
 pnpm --filter @pelevia/acervo start --uma-vez  # uma rodada e sai
 
+# O remetente: consome a fila de mensagens e envia pelo canal da clínica.
+# Nasce em ENSAIO — sem PELEVIA_ENVIO_REAL=sim ele escreve o que faria e não
+# manda nada. A base de desenvolvimento tem telefone de gente de verdade.
+pnpm --filter @pelevia/remetente start
+
 # A varredura noturna: detecta, pontua, o gestor revisa, compõe, guarda-corpo,
 # roteia e grava. `start` é o agendador (acorda de 10 em 10 min e roda quem
 # está às 3h da manhã local); `agora` roda já, que é como se confere.

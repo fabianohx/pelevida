@@ -264,6 +264,22 @@ describe("ler o relatório de atendimentos", () => {
 		],
 	];
 
+	/**
+	 * A coluna se chama `phone_e164` e o nome é um contrato. A importação
+	 * entrava com o formato do Belle — `(61)99166-9923` — e nada reclamava,
+	 * porque nada lia o telefone ainda. Quem reclamaria é o WhatsApp, com
+	 * `numero_invalido`, e o remetente tiraria a mensagem da fila achando que o
+	 * número é ruim: mil e trezentas mensagens perdidas por um `+55`.
+	 */
+	it("o telefone entra em E.164, não como o Belle escreve", () => {
+		expect(lerAtendimentos(planilha).linhas[0]?.telefone).toBe("+5561991669923");
+	});
+
+	/** Sem celular na linha, nulo — e não string vazia, que viraria um cadastro. */
+	it("linha sem celular entra nula", () => {
+		expect(lerAtendimentos(planilha).linhas[1]?.telefone).toBeNull();
+	});
+
 	it("lê as linhas de dados e conta as ignoradas", () => {
 		const { linhas, ignoradas } = lerAtendimentos(planilha);
 		expect(linhas).toHaveLength(2);

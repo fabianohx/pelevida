@@ -295,6 +295,18 @@ importers:
         specifier: workspace:*
         version: link:../../packages/tenancy
 
+  tools/remetente:
+    dependencies:
+      '@pelevia/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@pelevia/ports':
+        specifier: workspace:*
+        version: link:../../packages/ports
+      '@pelevia/tenancy':
+        specifier: workspace:*
+        version: link:../../packages/tenancy
+
   tools/seed:
     dependencies:
       '@pelevia/core':

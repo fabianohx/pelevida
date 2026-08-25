@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto";
-import { CONFIRMACAO_DE_SAIDA, type EstadoDoCanal, pediuParaSair } from "@pelevia/core";
+import {
+	CONFIRMACAO_DE_SAIDA,
+	type EspecieDeOportunidade,
+	type EstadoDoCanal,
+	pediuParaSair,
+} from "@pelevia/core";
 import { sql } from "kysely";
 import { dataCivil } from "./data-civil";
 import type { TenantTx } from "./session";
@@ -387,4 +392,100 @@ export async function saidasDoDia(tx: TenantTx, dia: Date): Promise<Record<strin
 	const fora: Record<string, number> = {};
 	for (const r of rows) fora[r.channel] = Number(r.n);
 	return fora;
+}
+
+export interface MensagemNaFila {
+	id: string;
+	clientId: string;
+	/** E.164. Mensagem sem número não sai, e a consulta já a deixa de fora. */
+	telefone: string;
+	corpo: string;
+	especie: EspecieDeOportunidade;
+	/**
+	 * Horas desde a última mensagem **da cliente** para a clínica.
+	 *
+	 * É o que decide se precisa de template: fora da janela de 24h a Meta
+	 * recusa texto livre. Nulo quando ela nunca escreveu.
+	 */
+	horasDesdeAResposta: number | null;
+}
+
+/**
+ * O que está na fila e já pode sair.
+ *
+ * Três condições, e as três importam: enfileirada, ainda não enviada, e
+ * **passou da hora de partida**. A terceira é a janela de desfazer — sem ela o
+ * remetente pegaria a mensagem no mesmo segundo do clique, e o botão de
+ * desfazer seria decoração.
+ *
+ * `order by send_after` porque a fila é uma fila: o que foi aprovado primeiro
+ * sai primeiro, e no dia em que o limite diário cortar no meio, corta pelo fim.
+ */
+export async function mensagensParaEnviar(
+	tx: TenantTx,
+	agora: Date,
+	limite: number,
+): Promise<MensagemNaFila[]> {
+	if (limite <= 0) return [];
+
+	const { rows } = await sql<{
+		id: string;
+		client_id: string;
+		phone_e164: string;
+		body: string;
+		kind: EspecieDeOportunidade;
+		horas: string | null;
+	}>`
+		select m.id, m.client_id, c.phone_e164, m.body, o.kind,
+		       extract(epoch from (${agora} - max(r.replied_at))) / 3600 as horas
+		from messages m
+		join clients c on c.id = m.client_id
+		join opportunities o on o.id = m.opportunity_id
+		left join messages r on r.client_id = m.client_id and r.replied_at is not null
+		where m.queued_at is not null
+		  and m.sent_at is null
+		  and m.send_after <= ${agora}
+		  and c.phone_e164 is not null
+		  and c.opted_out_at is null
+		group by m.id, c.phone_e164, o.kind, m.send_after
+		order by m.send_after
+		limit ${limite}
+	`.execute(tx);
+
+	return rows.map((r) => ({
+		id: r.id,
+		clientId: r.client_id,
+		telefone: r.phone_e164,
+		corpo: r.body,
+		especie: r.kind,
+		horasDesdeAResposta: r.horas === null ? null : Number(r.horas),
+	}));
+}
+
+/**
+ * Tira a mensagem da fila sem marcá-la como enviada.
+ *
+ * Para quando o canal recusa por algo que não vai melhorar sozinho — número
+ * inválido, template não aprovado. Deixá-la na fila faria o remetente tentar
+ * de novo a cada rodada, para sempre, contra o mesmo erro.
+ */
+export async function devolverAFila(
+	tx: TenantTx,
+	messageId: string,
+	motivo: string,
+): Promise<void> {
+	await sql`
+		update messages
+		set queued_at = null, send_after = null,
+		    failed_at = now(), failure_reason = ${motivo}
+		where id = ${messageId}
+	`.execute(tx);
+}
+
+/** O canal conectado desta clínica, se houver. Um por clínica, hoje. */
+export async function canalConectado(tx: TenantTx): Promise<{ id: string } | null> {
+	const { rows } = await sql<{ id: string }>`
+		select id from channels where status = 'connected' order by created_at limit 1
+	`.execute(tx);
+	return rows[0] ?? null;
 }
