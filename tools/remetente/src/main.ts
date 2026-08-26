@@ -1,29 +1,24 @@
-import {
-	CATEGORIA_DA_ESPECIE,
-	intervaloEntreEnvios,
-	limiteDoDia,
-	podeEnviar,
-	precisaDeTemplate,
-} from "@pelevia/core";
-import { ChannelError, type MessagingChannel } from "@pelevia/ports";
-import {
-	canalConectado,
-	clinicasParaVarrer,
-	contabilizarEnvio,
-	devolverAFila,
-	estadoDoCanal,
-	type MensagemNaFila,
-	mensagensParaEnviar,
-	registrarEnvio,
-	suspenderCanal,
-	withTenant,
-} from "@pelevia/tenancy";
+import { drenarFila } from "@pelevia/envio";
+import type { MessagingChannel } from "@pelevia/ports";
+import { canalConectado, clinicasParaVarrer, withTenant } from "@pelevia/tenancy";
 
 /**
- * O remetente: pega o que está na fila e manda.
+ * O remetente do canal **oficial**: pega o que está na fila e manda.
  *
  * É o consumidor que faltava. `send_after` era obedecido por ninguém — a
  * mensagem ficava enfileirada para sempre, e o Radar era uma lista de intenções.
+ *
+ * O laço em si mora em `@pelevia/envio`, e é o mesmo que `tools/qr-worker` usa.
+ * Aqui fica o que é específico deste processo: percorrer as clínicas e montar o
+ * canal oficial de cada uma.
+ *
+ * ## Por que ele pula as clínicas de QR
+ *
+ * O canal oficial é HTTP e sem estado: dá para montar um a cada rodada, em
+ * qualquer processo. O de QR é um socket vivo, aberto por
+ * `tools/qr-worker` — e este processo não tem como alcançá-lo. Tentar seria
+ * pior que pular: a fila seria lida, o canal não existiria, e nada sairia sem
+ * ninguém entender por quê.
  *
  * ## O interruptor
  *
@@ -55,149 +50,43 @@ const LOTE = Number(process.env.REMETENTE_LOTE ?? 20);
 const ENVIO_REAL = process.env.PELEVIA_ENVIO_REAL === "sim";
 
 /**
- * O canal, montado a partir do que a clínica conectou.
+ * O canal oficial, montado a partir do que a clínica conectou.
  *
- * Fica por escrever: os dois adaptadores existem (`whatsappCloud`,
- * `whatsappQr`), e o que falta entre eles e aqui é resolver a credencial de
- * `channels.credentials` pelo gerenciador de segredo, como `motorDaClinica` faz
- * para o modelo. Deixar explícito e vazio é mais honesto que um `TODO` no meio
- * de uma função de cem linhas — e enquanto isto devolve `null`, o processo roda
- * em ensaio e não manda nada.
+ * Fica por escrever: o adaptador existe (`whatsappCloud`), e o que falta entre
+ * ele e aqui é resolver a credencial de `channels.credentials` pelo gerenciador
+ * de segredo, como `motorDaClinica` faz para o modelo. Deixar explícito e vazio
+ * é mais honesto que um `TODO` no meio de uma função de cem linhas — e enquanto
+ * isto devolve `null`, o processo roda em ensaio e não manda nada.
  */
-async function canalDaClinica(_tenantId: string): Promise<MessagingChannel | null> {
+async function canalOficialDaClinica(_tenantId: string): Promise<MessagingChannel | null> {
 	return null;
-}
-
-interface Contagem {
-	enviadas: number;
-	ensaiadas: number;
-	recusadas: number;
-}
-
-async function umaClinica(tenantId: string): Promise<Contagem> {
-	const c: Contagem = { enviadas: 0, ensaiadas: 0, recusadas: 0 };
-
-	const canal = await withTenant(tenantId, (tx) => canalConectado(tx));
-	if (canal === null) return c;
-
-	const estado = await withTenant(tenantId, (tx) => estadoDoCanal(tx, canal.id));
-	if (estado === null) return c;
-
-	/**
-	 * A rampa é conferida **antes** de ler a fila, e o que sobra do dia é o
-	 * tamanho do lote. Ler primeiro e cortar depois faria a consulta trazer
-	 * duzentas linhas para mandar dez.
-	 */
-	const veredicto = podeEnviar(estado);
-	if (!veredicto.pode) {
-		console.log(`[remetente] ${tenantId}: ${veredicto.mensagem}`);
-		return c;
-	}
-
-	const cabem = Math.min(LOTE, veredicto.restamHoje);
-	const fila = await withTenant(tenantId, (tx) => mensagensParaEnviar(tx, new Date(), cabem));
-	if (fila.length === 0) return c;
-
-	console.log(
-		`[remetente] ${tenantId}: ${fila.length} na fila, ` +
-			`${veredicto.restamHoje} cabem hoje (dia ${estado.diasDeVida}, teto ${limiteDoDia(estado.diasDeVida)})`,
-	);
-
-	const provedor = ENVIO_REAL ? await canalDaClinica(tenantId) : null;
-
-	for (const m of fila) {
-		if (!ENVIO_REAL || provedor === null) {
-			console.log(`[remetente] ensaio · ${m.telefone} · ${m.corpo.slice(0, 60)}…`);
-			c.ensaiadas++;
-			continue;
-		}
-
-		const enviou = await mandarUma(tenantId, canal.id, provedor, m);
-		if (enviou) c.enviadas++;
-		else c.recusadas++;
-
-		/**
-		 * O intervalo é **sorteado**, e o sorteio acontece aqui e não no
-		 * adaptador: cadência exata é a assinatura mais óbvia de um robô, e é o
-		 * que os detectores da Meta procuram.
-		 */
-		await new Promise((r) => setTimeout(r, intervaloEntreEnvios(Math.random())));
-	}
-
-	return c;
-}
-
-/**
- * Uma mensagem, e o que fazer quando o canal recusa.
- *
- * `true` quando saiu. `false` quando o canal recusou — e a diferença entre as
- * recusas é o que decide o destino da linha: erro temporário deixa na fila para
- * a próxima rodada, erro definitivo tira, e banimento suspende o canal inteiro
- * antes que a próxima mensagem piore o problema.
- */
-async function mandarUma(
-	tenantId: string,
-	canalId: string,
-	canal: MessagingChannel,
-	m: MensagemNaFila,
-): Promise<boolean> {
-	try {
-		/**
-		 * Fora da janela de 24h a Meta exige template. Aqui o template ainda não
-		 * é montado — sai `null`, o adaptador oficial recusa com
-		 * `template_nao_aprovado`, e a mensagem é tirada da fila com o motivo na
-		 * tela. É melhor que mandar texto livre e a conta ser suspensa.
-		 */
-		const comTemplate = precisaDeTemplate(m.horasDesdeAResposta);
-
-		const r = await canal.enviar({
-			para: m.telefone,
-			corpo: m.corpo,
-			template: null,
-			referencia: m.id,
-		});
-
-		await withTenant(tenantId, async (tx) => {
-			await registrarEnvio(tx, m.id, r.providerId);
-			await contabilizarEnvio(tx, canalId);
-		});
-
-		console.log(
-			`[remetente] enviada · ${m.telefone} · ${CATEGORIA_DA_ESPECIE[m.especie]}` +
-				(comTemplate ? " · fora da janela" : ""),
-		);
-		return true;
-	} catch (e) {
-		if (!(e instanceof ChannelError)) throw e;
-
-		if (e.motivo === "banido" || e.motivo === "canal_suspenso") {
-			await withTenant(tenantId, (tx) =>
-				suspenderCanal(tx, canalId, e.message, e.motivo === "banido"),
-			);
-			console.error(`[remetente] ${tenantId}: canal suspenso — ${e.message}`);
-			return false;
-		}
-
-		if (e.temporario) {
-			console.warn(`[remetente] adiada · ${m.telefone} · ${e.motivo}`);
-			return false;
-		}
-
-		await withTenant(tenantId, (tx) => devolverAFila(tx, m.id, e.message));
-		console.warn(`[remetente] fora da fila · ${m.telefone} · ${e.motivo}`);
-		return false;
-	}
 }
 
 async function umaRodada(): Promise<void> {
 	for (const c of await clinicasParaVarrer()) {
 		try {
-			const r = await umaClinica(c.tenantId);
+			const canal = await withTenant(c.tenantId, (tx) => canalConectado(tx));
+			if (canal === null) continue;
+
+			if (canal.especie === "whatsapp_qr") {
+				/**
+				 * Silencioso de propósito: uma linha por clínica de QR a cada quinze
+				 * segundos encheria o log de um aviso que nunca muda.
+				 */
+				continue;
+			}
+
+			const registrar = (linha: string) => console.log(`[remetente] ${c.tenantId}: ${linha}`);
+			const r = await drenarFila({
+				tenantId: c.tenantId,
+				canalId: canal.id,
+				canal: ENVIO_REAL ? await canalOficialDaClinica(c.tenantId) : null,
+				lote: LOTE,
+				registrar,
+			});
+
 			if (r.enviadas + r.ensaiadas + r.recusadas > 0) {
-				console.log(
-					`[remetente] ${c.tenantId}: ${r.enviadas} enviadas, ` +
-						`${r.ensaiadas} em ensaio, ${r.recusadas} recusadas`,
-				);
+				registrar(`${r.enviadas} enviadas, ${r.ensaiadas} em ensaio, ${r.recusadas} recusadas`);
 			}
 		} catch (e) {
 			/** Uma clínica fora não derruba as outras. Mesmo motivo do worker do acervo. */

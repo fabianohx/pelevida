@@ -1004,3 +1004,106 @@ Falta também o template da Meta. Fora da janela de 24h ela exige um, e o
 remetente manda `template: null`: o adaptador oficial recusa com
 `template_nao_aprovado` e a mensagem sai da fila com o motivo na tela. É melhor
 que mandar texto livre e a conta ser suspensa.
+
+## O WhatsApp por QR, de verdade (2026-08-25)
+
+O adaptador estava inteiro e testado desde a Task 20, o processo em volta também
+— e `abrirSocket` estourava uma exceção dizendo "ainda não implementado". Três
+coisas faltavam, e a terceira não era digitação.
+
+### 1. A biblioteca, e uma surpresa na instalação
+
+Baileys é a **única** dependência não oficial do sistema. A versão que o `pnpm`
+recusou instalar foi a estável: `baileys@6.7.24` depende de `libsignal` **por
+git**, e a política de cadeia de suprimentos do repositório bloqueia
+subdependência exótica. Não é excesso de zelo — dependência de git não tem
+versão imutável nem procedência.
+
+A `7.0.0-rc14` resolve tudo pelo registro (`libsignal@^6`,
+`whatsapp-rust-bridge` em WebAssembly) e é o que a `latest` aponta; a linha 6.x
+virou `legacy`. É um *release candidate*, e ficou **fixada sem `^`**: biblioteca
+que reimplementa protocolo fechado não recebe atualização automática às três da
+manhã.
+
+Os dois `allowBuilds` que o `pnpm` pediu ficaram em `false`, com o motivo
+escrito: o `prepare` do Baileys compila o TypeScript dele e só vale para
+instalação a partir do git — o pacote do registro já vem com `lib/` pronto; o
+`postinstall` do `protobufjs` só imprime um aviso sobre versionamento.
+
+### 2. Ninguém mostrava o QR
+
+Quem gera o código é a biblioteca, dentro de `tools/qr-worker`. Quem precisa vê-lo
+é a dona da clínica, em `/canais`. São processos diferentes, e o único lugar que
+os dois alcançam é o banco: `channels.pairing_code` mais a validade.
+
+Três decisões dentro dessa:
+
+- **A validade é conferida pelo relógio do banco.** Comparar no Node usaria o
+  relógio de outra máquina, e essa diferença já custou vinte minutos de
+  depuração neste projeto uma vez.
+- **A tela recebe a imagem, nunca o código.** Quem lê o código entra na conta de
+  WhatsApp da clínica; o código cru no HTML é o código no cache do navegador e
+  em toda extensão instalada. O desenho sai no servidor, como PNG embutido.
+- **PNG e não SVG**, porque SVG teria que ser injetado como HTML na página. Uma
+  porta dessas aberta numa tela de configuração não se paga por um desenho de
+  quadradinhos.
+
+### 3. O envio não chegava no QR — e esse era o furo
+
+`tools/remetente` lia a fila **no processo dele**. O socket do QR vive noutro.
+Um não alcança o outro: `canalDaClinica` nunca teria como montar um canal de QR,
+e a fila de uma clínica de QR ficaria cheia para sempre — sem erro, sem log, sem
+nada indicando o motivo.
+
+Copiar o laço para o outro processo era a saída óbvia e a errada: duas cópias
+divergem, e a que divergisse seria a que deixa de conferir a rampa. O laço virou
+`packages/envio`, e cada processo traz o canal que sabe construir. O remetente
+**pula** as clínicas de QR, e é por isso que `canalConectado` passou a devolver
+a espécie.
+
+Um efeito de ter juntado: o ritmo estava sendo aplicado **duas vezes**. O
+remetente dormia entre mensagens e o adaptador de QR dorme de novo dentro de
+`enviar` — o intervalo real era o dobro do sorteado. Agora o ritmo é só do
+adaptador, que é quem tem o número em risco.
+
+### O que só apareceu ao escrever o socket
+
+**`sendMessage` para um número sem WhatsApp não estoura.** Ele simplesmente não
+chega. A mensagem seria marcada como enviada e a cliente nunca receberia nada. O
+socket confere com `onWhatsApp` antes — e o JID que volta é o canônico, o que
+resolve de graça o nono dígito nos 102 números de antes de 2016.
+
+Para essa recusa sobreviver, o adaptador precisou deixar `ChannelError` do socket
+**passar direto**: ele reembalava tudo como `provedor_indisponivel`, que é
+temporário, e a fila tentaria para sempre contra um número que nunca vai receber.
+
+**A rampa começava no cadastro, não na conexão.** `live_since` era `current_date`
+no `insert`. Cadastrar hoje e escanear na semana seguinte daria sete dias de vida
+a um número que nunca mandou nada, e o primeiro dia dele seria autorizado a cento
+e cinquenta mensagens em vez de dez. Agora nasce nulo e é carimbado em
+`marcarConectado`, com `coalesce` — reconectar depois de uma queda não pode zerar
+a rampa de um número de trinta dias.
+
+**Desde a versão 7 o WhatsApp identifica parte das conversas por LID**, não por
+telefone. Um "PARE" vindo por LID chegaria com um identificador que não existe em
+`clients.phone_e164` e seria descartado em silêncio. O socket resolve pelos dois
+caminhos: `remoteJidAlt` quando vem, o mapa da biblioteca quando não vem.
+
+**O laço drenava a fila com o socket caído.** Cada mensagem virava erro
+temporário, voltava para a fila e escrevia uma linha — vinte linhas a cada quinze
+segundos enquanto a internet da clínica estivesse fora. Foi o que motivou o
+`aoFechar`, separado do `aoDesconectar` que é do adaptador: um decide suspender,
+o outro só avisa que agora não dá.
+
+### O que ainda falta
+
+A sessão fica em **disco**, por `useMultiFileAuthState`. Quem tem a pasta tem a
+conta de WhatsApp da clínica. Está no `.gitignore` e deveria estar em volume com
+permissão restrita. Guardar no Postgres, cifrado, é o certo quando houver várias
+clínicas num processo só — hoje é um processo por número.
+
+`canalOficialDaClinica` continua devolvendo `null`, pelo mesmo motivo de antes:
+falta resolver `channels.credentials` pelo gerenciador de segredo.
+
+**Nada foi enviado.** `PELEVIA_ENVIO_REAL` nunca foi ligado, nenhum número foi
+pareado, e o corpo de regressão não toca em rede.

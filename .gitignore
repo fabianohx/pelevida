@@ -23,3 +23,6 @@ next-env.d.ts
 *.tsbuildinfo
 playwright-report/
 test-results/
+
+# sessão do WhatsApp por QR: quem tem a pasta tem a conta da clínica
+.qr-sessao/

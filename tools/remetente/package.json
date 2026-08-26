@@ -3,13 +3,13 @@
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
-	"description": "Consome a fila de mensagens e envia pelo canal da clínica.",
+	"description": "Consome a fila de mensagens e envia pelo canal oficial da clínica.",
 	"scripts": {
 		"start": "tsx src/main.ts",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@pelevia/core": "workspace:*",
+		"@pelevia/envio": "workspace:*",
 		"@pelevia/ports": "workspace:*",
 		"@pelevia/tenancy": "workspace:*"
 	}

@@ -28,6 +28,21 @@ for pkg in apps/*/package.json; do
 	fi
 done
 
+# A versão do Baileys é fixa, sem faixa.
+#
+# É a única dependência não oficial do sistema: ela reimplementa um protocolo
+# fechado e muda de comportamento sem avisar. Um `^` deixa uma versão nova
+# entrar no `pnpm install` de qualquer pessoa — e a que entra é a que derruba o
+# canal às três da manhã, sem nada no diff explicando.
+versao=$(grep -oE '"baileys"[[:space:]]*:[[:space:]]*"[^"]*"' tools/qr-worker/package.json | sed -E 's/.*"([^"]*)"$/\1/')
+if [ -z "$versao" ]; then
+	echo "tools/qr-worker não declara baileys"
+	falhou=1
+elif ! echo "$versao" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+	echo "baileys tem que ser versão exata, sem faixa: \"$versao\""
+	falhou=1
+fi
+
 if [ "$falhou" -ne 0 ]; then
 	echo
 	echo "O canal por QR roda em tools/qr-worker, em processo separado."

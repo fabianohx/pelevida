@@ -174,6 +174,43 @@ réguas; `packages/tenancy/src/canal-repo.ts` fala com o banco.
   telefone ainda.
 - **Recusa definitiva tira da fila, temporária deixa.** Deixar um número
   inválido na fila faz o remetente bater no mesmo erro para sempre.
+- **O laço que drena a fila é um só** (`packages/envio`), e os dois processos o
+  chamam. Ele **não** dorme entre mensagens: o ritmo é do adaptador de QR, que
+  é quem tem o número em risco. Dormir nos dois lugares dobraria o intervalo.
+- **Quem drena depende da espécie do canal.** O oficial é HTTP sem estado e o
+  `tools/remetente` monta um a cada rodada; o de QR é um socket vivo dentro de
+  `tools/qr-worker`, e o remetente não alcança esse socket — por isso ele pula
+  as clínicas de QR. Enquanto isso não existia, a fila de uma clínica de QR
+  ficava cheia para sempre e nada indicava o motivo.
+
+## Ao mexer no WhatsApp por QR
+
+`tools/qr-worker/src/socket.ts` é a única dependência não oficial do sistema
+(Baileys). `main.ts` é o processo; o adaptador testado fica em
+`packages/adapters/src/whatsapp-qr`.
+
+- **A pasta da sessão vale a conta.** `useMultiFileAuthState` grava credenciais
+  em disco, e quem tem a pasta tem o WhatsApp da clínica — o mesmo poder de
+  quem escaneia o QR. `.qr-sessao/` está no `.gitignore`.
+- **O QR passa pelo banco porque a tela está noutro processo.** Ele vive vinte
+  segundos, é apagado quando a conexão abre, e a tela recebe a **imagem**, nunca
+  o código: código no HTML é código no cache do navegador e em toda extensão
+  instalada.
+- **`live_since` é carimbado ao conectar, com `coalesce`.** Cadastrar hoje e
+  escanear semana que vem daria sete dias de vida a um número que nunca mandou
+  nada; e reconectar depois de uma queda não pode zerar a rampa de um número de
+  trinta dias.
+- **Confira `onWhatsApp` antes de mandar.** `sendMessage` para um número sem
+  WhatsApp **não estoura** — a mensagem seria marcada como enviada e nunca
+  chegaria. O JID que volta é o canônico, o que resolve de graça o nono dígito.
+- **`ChannelError` vindo do socket passa direto pelo adaptador.** Reembalar tudo
+  como `provedor_indisponivel` (temporário) faria a fila tentar para sempre
+  contra um número que nunca vai receber.
+- **Reconectar sim, deslogar não.** `logout` desconecta o aparelho no celular da
+  clínica; `end` só fecha o socket. Problema nosso não pode custar um QR novo a
+  ela.
+- **`loggedOut` (401) não reconecta.** Insistir contra um número derrubado é o
+  que transforma suspeita em banimento.
 
 ## Ao rodar o motor
 

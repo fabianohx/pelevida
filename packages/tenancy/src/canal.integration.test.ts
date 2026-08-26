@@ -3,14 +3,19 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { controlMigrator } from "../../db/src/control/migrations";
 import {
+	canalConectado,
+	canalPorNumero,
 	conectarCanalOficial,
 	conectarCanalQr,
 	contabilizarEnvio,
 	estadoDoCanal,
+	guardarPareamento,
 	hashDoTexto,
 	lerCanais,
+	lerPareamento,
 	lerSaidas,
 	lerTextoDeRiscoAtual,
+	marcarConectado,
 	processarResposta,
 	publicarTextoDeRisco,
 	registrarEnvio,
@@ -552,3 +557,118 @@ describe("entrega, leitura e resposta voltam para a mensagem", () => {
 		).toBe(false);
 	});
 });
+
+describe("o pareamento por QR", () => {
+	const ACEITE = () => ({ userId: usuario, ip: "203.0.113.9" });
+
+	async function umCanalDeQr(telefone = "+5562988887777"): Promise<string> {
+		const { id } = await naClinica((tx) => conectarCanalQr(tx, { telefone, aceite: ACEITE() }));
+		return id;
+	}
+
+	it("o canal nasce sem data de vida: a rampa começa quando conecta", async () => {
+		/**
+		 * Cadastrar hoje e escanear na semana que vem daria sete dias de vida a um
+		 * número que nunca mandou nada — e o primeiro dia dele seria autorizado a
+		 * cento e cinquenta mensagens em vez de dez.
+		 */
+		const id = await umCanalDeQr();
+		const { rows } = await naClinica((tx) =>
+			sql<{ live_since: Date | null }>`select live_since from channels where id = ${id}`.execute(
+				tx,
+			),
+		);
+		expect(rows[0]?.live_since).toBeNull();
+	});
+
+	it("conectar carimba a data de vida, e reconectar não a move", async () => {
+		const id = await umCanalDeQr();
+		await naClinica((tx) => marcarConectado(tx, id));
+
+		/** Trinta dias depois, o número já passou a rampa inteira. */
+		await naClinica((tx) =>
+			sql`update channels set live_since = current_date - 30 where id = ${id}`.execute(tx),
+		);
+		await naClinica((tx) => marcarConectado(tx, id));
+
+		const estado = await naClinica((tx) => estadoDoCanal(tx, id));
+		expect(estado?.diasDeVida).toBe(30);
+	});
+
+	it("conectar apaga o código: segredo usado guardado é segredo vazando", async () => {
+		const id = await umCanalDeQr();
+		await naClinica((tx) => guardarPareamento(tx, id, "2@abc", daquiASegundos(20)));
+		expect((await naClinica((tx) => lerPareamento(tx, id)))?.codigo).toBe("2@abc");
+
+		await naClinica((tx) => marcarConectado(tx, id));
+
+		const p = await naClinica((tx) => lerPareamento(tx, id));
+		expect(p?.estado).toBe("connected");
+		expect(p?.codigo).toBeNull();
+	});
+
+	it("código vencido não é entregue à tela", async () => {
+		/**
+		 * A validade é conferida pelo relógio do **banco**. Comparar no Node usaria
+		 * o relógio de outra máquina, e é assim que a tela mostra um código morto e
+		 * a dona fica apontando o celular para nada.
+		 */
+		const id = await umCanalDeQr();
+		await naClinica((tx) => guardarPareamento(tx, id, "2@velho", daquiASegundos(-1)));
+
+		expect((await naClinica((tx) => lerPareamento(tx, id)))?.codigo).toBeNull();
+	});
+
+	it("guardar um código volta o canal para conectando e limpa o motivo antigo", async () => {
+		const id = await umCanalDeQr();
+		await naClinica((tx) => suspenderCanal(tx, id, "caiu três vezes", false));
+
+		await naClinica((tx) => guardarPareamento(tx, id, "2@novo", daquiASegundos(20)));
+
+		const p = await naClinica((tx) => lerPareamento(tx, id));
+		expect(p?.estado).toBe("connecting");
+		expect(p?.detalhe).toBeNull();
+	});
+});
+
+describe("quem drena a fila de cada clínica", () => {
+	it("o canal conectado diz a espécie, e é ela que decide o processo", async () => {
+		/**
+		 * Sem a espécie, o remetente tentaria montar um canal de QR — que é um
+		 * socket vivo noutro processo — e não mandaria nada, em silêncio.
+		 */
+		await naClinica((tx) =>
+			conectarCanalOficial(tx, { telefone: "+5562977776666", secretRef: "sm://meta/x" }),
+		);
+		await naClinica((tx) => sql`update channels set status = 'connected'`.execute(tx));
+
+		expect(await naClinica((tx) => canalConectado(tx))).toMatchObject({
+			especie: "whatsapp_cloud",
+		});
+	});
+
+	it("o worker do QR acha o canal dele pelo número, antes de conectar", async () => {
+		/**
+		 * O processo sobe com o telefone que vai atender, não com o UUID da linha:
+		 * um UUID copiado à mão é um erro de cópia esperando acontecer, e o erro
+		 * seria escrever o QR de um número no canal de outro.
+		 */
+		const { id } = await naClinica((tx) =>
+			conectarCanalQr(tx, {
+				telefone: "+5562966665555",
+				aceite: { userId: usuario, ip: "203.0.113.9" },
+			}),
+		);
+
+		expect(await naClinica((tx) => canalPorNumero(tx, "+5562966665555"))).toEqual({
+			id,
+			especie: "whatsapp_qr",
+			estado: "connecting",
+		});
+		expect(await naClinica((tx) => canalPorNumero(tx, "+5562900000000"))).toBeNull();
+	});
+});
+
+function daquiASegundos(s: number): Date {
+	return new Date(Date.now() + s * 1000);
+}

@@ -1,5 +1,5 @@
 import { INTERVALO_MAX_MS, INTERVALO_MIN_MS } from "@pelevia/core";
-import type { ChannelError } from "@pelevia/ports";
+import { ChannelError } from "@pelevia/ports";
 import { describe, expect, it } from "vitest";
 import { type OpcoesDoQr, type Relogio, type SocketDoQr, whatsappQr } from "./index";
 
@@ -253,6 +253,37 @@ describe("detecção de banimento", () => {
 		expect(erro.motivo).toBe("provedor_indisponivel");
 		expect(erro.temporario).toBe(true);
 		expect(suspensoes).toHaveLength(0);
+	});
+
+	/**
+	 * O socket sabe coisas que este adaptador não consegue ler numa mensagem de
+	 * erro. A principal é número que não tem WhatsApp: `sendMessage` para um
+	 * número inexistente não estoura, e é o socket que confere antes.
+	 *
+	 * Se a recusa dele fosse reembalada como "provedor indisponível" — que é
+	 * temporário — a mensagem voltaria para a fila e o remetente tentaria de
+	 * novo, para sempre, contra um número que nunca vai receber.
+	 */
+	it("recusa definitiva do socket passa direto e continua definitiva", async () => {
+		const s = socketFalso(async () => {
+			throw new ChannelError("numero_invalido", "+5562999990000 não tem WhatsApp.");
+		});
+		const { canal, suspensoes } = montar({ socket: s.socket });
+
+		const erro = (await canal.enviar(mensagem).catch((e) => e)) as ChannelError;
+		expect(erro.motivo).toBe("numero_invalido");
+		expect(erro.temporario).toBe(false);
+		expect(suspensoes).toHaveLength(0);
+	});
+
+	it("banimento anunciado pelo socket ainda suspende o canal", async () => {
+		const s = socketFalso(async () => {
+			throw new ChannelError("banido", "O WhatsApp desconectou este número.");
+		});
+		const { canal, suspensoes } = montar({ socket: s.socket });
+
+		await expect(canal.enviar(mensagem)).rejects.toMatchObject({ motivo: "banido" });
+		expect(suspensoes[0]?.banimento).toBe(true);
 	});
 });
 

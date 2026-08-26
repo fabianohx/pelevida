@@ -143,13 +143,20 @@ export async function conectarCanalQr(
 	const texto = await lerTextoDeRiscoAtual(tx);
 	if (!texto) throw new Error("Não há texto de risco publicado. Publique antes de conectar.");
 
+	/**
+	 * `live_since` nasce **nulo**, e é o que faz a rampa começar quando o número
+	 * de fato conecta — não quando alguém preencheu o formulário. Cadastrar hoje
+	 * e escanear o QR na semana que vem daria `diasDeVida = 7`, e o primeiro dia
+	 * do número seria autorizado a mandar cento e cinquenta mensagens. É
+	 * `marcarConectado` que carimba a data, uma vez só.
+	 */
 	const { rows } = await sql<{ id: string }>`
 		insert into channels (
-			kind, phone_e164, status, live_since,
+			kind, phone_e164, status,
 			risk_ack_at, risk_ack_by, risk_ack_ip, risk_text_version, risk_text_hash
 		)
 		values (
-			'whatsapp_qr', ${c.telefone}, 'connecting', current_date,
+			'whatsapp_qr', ${c.telefone}, 'connecting',
 			now(), ${c.aceite.userId}, ${c.aceite.ip}::inet, ${texto.versao}, ${texto.hash}
 		)
 		returning id
@@ -482,10 +489,112 @@ export async function devolverAFila(
 	`.execute(tx);
 }
 
-/** O canal conectado desta clínica, se houver. Um por clínica, hoje. */
-export async function canalConectado(tx: TenantTx): Promise<{ id: string } | null> {
-	const { rows } = await sql<{ id: string }>`
-		select id from channels where status = 'connected' order by created_at limit 1
+/**
+ * O canal conectado desta clínica, se houver. Um por clínica, hoje.
+ *
+ * A **espécie** vem junto porque ela decide qual processo drena a fila: o canal
+ * oficial é HTTP e sem estado, e o remetente monta um a cada rodada; o de QR é
+ * um socket vivo que mora em `tools/qr-worker`, e um segundo processo não
+ * alcança esse socket. Sem a espécie aqui, o remetente tentaria mandar por um
+ * canal que ele não tem como construir — e não mandaria nada, em silêncio.
+ */
+export async function canalConectado(
+	tx: TenantTx,
+): Promise<{ id: string; especie: EspecieDeCanal } | null> {
+	const { rows } = await sql<{ id: string; kind: EspecieDeCanal }>`
+		select id, kind from channels where status = 'connected' order by created_at limit 1
 	`.execute(tx);
-	return rows[0] ?? null;
+	const r = rows[0];
+	return r ? { id: r.id, especie: r.kind } : null;
+}
+
+/**
+ * O canal de um número, em qualquer estado.
+ *
+ * É como o `qr-worker` se acha: ele sobe com o telefone que vai atender, não
+ * com o UUID da linha. Um processo iniciado por operador humano recebendo um
+ * UUID por variável de ambiente é um erro de cópia esperando acontecer — e o
+ * erro seria escrever o QR de um número no canal de outro.
+ */
+export async function canalPorNumero(
+	tx: TenantTx,
+	telefone: string,
+): Promise<{ id: string; especie: EspecieDeCanal; estado: EstadoDeConexao } | null> {
+	const { rows } = await sql<{ id: string; kind: EspecieDeCanal; status: EstadoDeConexao }>`
+		select id, kind, status from channels where phone_e164 = ${telefone}
+	`.execute(tx);
+	const r = rows[0];
+	return r ? { id: r.id, especie: r.kind, estado: r.status } : null;
+}
+
+// ── o pareamento por QR ───────────────────────────────────────────────
+
+export interface Pareamento {
+	estado: EstadoDeConexao;
+	detalhe: string | null;
+	/** O código a desenhar. Nulo quando não há um válido agora. */
+	codigo: string | null;
+}
+
+/**
+ * Guarda o código que a dona da clínica precisa escanear.
+ *
+ * O código é secreto — quem o lê entra na conta de WhatsApp da clínica — e vive
+ * segundos: a biblioteca gera outro assim que este expira. Guardar a validade
+ * junto é o que impede a tela de mostrar um código morto, que é a versão do bug
+ * em que a pessoa aponta o celular para a tela e nada acontece.
+ */
+export async function guardarPareamento(
+	tx: TenantTx,
+	id: string,
+	codigo: string,
+	expiraEm: Date,
+): Promise<void> {
+	await sql`
+		update channels
+		set pairing_code = ${codigo}, pairing_expires_at = ${expiraEm},
+		    status = 'connecting', status_detail = null
+		where id = ${id}
+	`.execute(tx);
+}
+
+/**
+ * O que a tela precisa saber para desenhar (ou parar de desenhar) o QR.
+ *
+ * A expiração é conferida **no banco**, com o relógio do banco. Comparar no
+ * Node usaria o relógio de outra máquina, e a diferença entre os dois já custou
+ * um dia inteiro de depuração neste projeto.
+ */
+export async function lerPareamento(tx: TenantTx, id: string): Promise<Pareamento | null> {
+	const { rows } = await sql<{
+		status: EstadoDeConexao;
+		status_detail: string | null;
+		pairing_code: string | null;
+	}>`
+		select status, status_detail,
+		       case when pairing_expires_at > now() then pairing_code else null end as pairing_code
+		from channels where id = ${id}
+	`.execute(tx);
+	const r = rows[0];
+	return r ? { estado: r.status, detalhe: r.status_detail, codigo: r.pairing_code } : null;
+}
+
+/**
+ * O socket abriu: o canal está de pé.
+ *
+ * Apaga o código de pareamento — ele já foi usado, e um segredo usado guardado
+ * é só um segredo vazando — e carimba `live_since` **uma vez**. O `coalesce` é
+ * o assunto da linha: reconectar depois de uma queda não pode zerar a rampa,
+ * senão um número com trinta dias de vida volta a ser um número novo toda vez
+ * que a internet da clínica oscila, e o teto do dia despenca de duzentos e
+ * cinquenta para dez.
+ */
+export async function marcarConectado(tx: TenantTx, id: string): Promise<void> {
+	await sql`
+		update channels
+		set status = 'connected', status_detail = null,
+		    pairing_code = null, pairing_expires_at = null,
+		    live_since = coalesce(live_since, current_date)
+		where id = ${id}
+	`.execute(tx);
 }

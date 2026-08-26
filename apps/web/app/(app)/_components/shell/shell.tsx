@@ -94,19 +94,28 @@ export function Shell({
 				</nav>
 
 				<div className="mt-auto flex flex-col gap-md border-t border-hairline-soft px-lg py-base">
-					<span className="flex items-center gap-sm text-caption-sm text-muted">
-						<span className={`h-[8px] w-[8px] flex-none rounded-full ${PONTO[canal.estado]}`} />
-						{canal.estado === "nenhum" ? (
-							<>WhatsApp não conectado</>
-						) : (
-							<>
-								WhatsApp{" "}
-								<b className="font-semibold text-ink">
-									{canal.estado === "conectado" ? "conectado" : "fora do ar"}
-								</b>{" "}
-								· {canal.oficial ? "oficial" : "número da clínica"}
-							</>
-						)}
+					{/*
+					  O texto fica **dentro** de um filho só. Solto no flex, cada pedaço
+					  vira um item e o "fora do ar" em negrito se recusa a quebrar junto
+					  com a frase — a linha embaralha assim que a largura aperta.
+					*/}
+					<span className="flex items-start gap-sm text-caption-sm text-muted">
+						<span
+							className={`mt-[5px] h-[8px] w-[8px] flex-none rounded-full ${PONTO[canal.estado]}`}
+						/>
+						<span className="min-w-0">
+							{canal.estado === "nenhum" ? (
+								"WhatsApp não conectado"
+							) : (
+								<>
+									WhatsApp{" "}
+									<b className="font-semibold text-ink">
+										{canal.estado === "conectado" ? "conectado" : "fora do ar"}
+									</b>{" "}
+									· {canal.oficial ? "oficial" : "número da clínica"}
+								</>
+							)}
+						</span>
 					</span>
 
 					<span className="flex items-center gap-md">

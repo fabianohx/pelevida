@@ -3,6 +3,7 @@
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
+	"description": "O WhatsApp por QR, em processo separado: o socket não oficial e a fila da clínica que ele atende.",
 	"scripts": {
 		"start": "tsx src/main.ts",
 		"typecheck": "tsc --noEmit"
@@ -10,7 +11,9 @@
 	"dependencies": {
 		"@pelevia/adapters": "workspace:*",
 		"@pelevia/core": "workspace:*",
+		"@pelevia/envio": "workspace:*",
 		"@pelevia/ports": "workspace:*",
-		"@pelevia/tenancy": "workspace:*"
+		"@pelevia/tenancy": "workspace:*",
+		"baileys": "7.0.0-rc14"
 	}
 }

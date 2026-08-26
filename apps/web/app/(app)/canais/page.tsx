@@ -2,6 +2,7 @@ import { comClinica } from "@pelevia/app-kit";
 import { limiteDoDia, RAMPA_DE_AQUECIMENTO, TETO_DIARIO } from "@pelevia/core";
 import { lerCanais, lerSaidas } from "@pelevia/tenancy";
 import { Oficial, PorQr } from "./conectar";
+import { LerOQr } from "./qr";
 import { TEXTO_DE_RISCO, VERSAO_DO_TEXTO_DE_RISCO } from "./texto-de-risco";
 
 export const metadata = { title: "Canais · Pelevia" };
@@ -19,6 +20,16 @@ export default async function Canais() {
 		canais: await lerCanais(tx),
 		saidas: await lerSaidas(tx, 30),
 	}));
+
+	/**
+	 * Canal de QR que ainda não abriu. `suspended` e `banned` ficam de fora de
+	 * propósito: mostrar um QR para um número banido convidaria a tentar de novo,
+	 * e tentar de novo é o que confirma o banimento.
+	 */
+	const esperandoQr = canais.filter(
+		(c) =>
+			c.especie === "whatsapp_qr" && (c.estado === "connecting" || c.estado === "disconnected"),
+	);
 
 	return (
 		<>
@@ -92,6 +103,18 @@ export default async function Canais() {
 					) : null}
 				</tbody>
 			</table>
+
+			{/*
+			  O QR aparece **acima** do formulário de conectar, e só para o canal que
+			  está esperando. Quem cadastrou o número há um minuto está com o celular
+			  na mão; fazer essa pessoa rolar a página até o fim para achar o código
+			  é o tipo de detalhe que faz alguém desistir no meio.
+			*/}
+			{esperandoQr.map((c) => (
+				<div key={c.id} className="mt-section">
+					<LerOQr canalId={c.id} telefone={c.telefone} />
+				</div>
+			))}
 
 			<h2 className="text-display-sm font-medium text-ink mt-section mb-md">Conectar</h2>
 			<div className="flex flex-wrap gap-lg items-start">

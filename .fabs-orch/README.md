@@ -67,10 +67,16 @@ pnpm db:seed:comercial   # estoque, planos, vendas, oportunidades, campos da cli
 pnpm --filter @pelevia/acervo start            # laço, acorda a cada 10s
 pnpm --filter @pelevia/acervo start --uma-vez  # uma rodada e sai
 
-# O remetente: consome a fila de mensagens e envia pelo canal da clínica.
+# O remetente: consome a fila e envia pelo canal OFICIAL da clínica.
 # Nasce em ENSAIO — sem PELEVIA_ENVIO_REAL=sim ele escreve o que faria e não
 # manda nada. A base de desenvolvimento tem telefone de gente de verdade.
+# Ele pula as clínicas de QR: aquele canal é um socket vivo noutro processo.
 pnpm --filter @pelevia/remetente start
+
+# O WhatsApp por QR: um processo por número, com a biblioteca não oficial
+# dentro. Ele conecta, publica o QR em /canais e drena a fila desse número.
+# Cadastre o canal em /canais primeiro (com o aceite de risco) e escaneie lá.
+TENANT_ID=... QR_PHONE_E164=+5562999990000 pnpm --filter @pelevia/qr-worker start
 
 # A varredura noturna: detecta, pontua, o gestor revisa, compõe, guarda-corpo,
 # roteia e grava. `start` é o agendador (acorda de 10 em 10 min e roda quem

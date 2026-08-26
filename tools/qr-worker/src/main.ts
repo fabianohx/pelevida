@@ -1,7 +1,17 @@
 import { whatsappQr } from "@pelevia/adapters";
-import type { EventoDeEntrega } from "@pelevia/ports";
-import { processarResposta, suspenderCanal, withTenant } from "@pelevia/tenancy";
-import { abrirSocket } from "./socket";
+import type { EstadoDoCanal } from "@pelevia/core";
+import { drenarFila } from "@pelevia/envio";
+import type { EventoDeEntrega, MessagingChannel } from "@pelevia/ports";
+import {
+	canalPorNumero,
+	estadoDoCanal,
+	guardarPareamento,
+	marcarConectado,
+	processarResposta,
+	suspenderCanal,
+	withTenant,
+} from "@pelevia/tenancy";
+import { abrirSocket, type SocketVivo } from "./socket";
 
 /**
  * O processo do WhatsApp por QR.
@@ -15,9 +25,25 @@ import { abrirSocket } from "./socket";
  * Por isso: processo separado, e uma regra de CI que recusa o import do
  * adaptador de QR dentro de `apps/`.
  *
- * Como subir:
+ * ## Ele também drena a fila
  *
- *     pnpm --filter @pelevia/qr-worker start
+ * E é obrigado a drenar. O `tools/remetente` lê a fila no processo dele e não
+ * alcança este socket; enquanto ninguém drenasse daqui, a fila de uma clínica
+ * de QR ficaria cheia para sempre. O laço é o mesmo dos dois lados
+ * (`@pelevia/envio`) — o que muda é só qual canal cada processo sabe construir.
+ *
+ * ## Como subir
+ *
+ *     set -a; . ./.env.dev; set +a
+ *     TENANT_ID=... QR_PHONE_E164=+5562999990000 \
+ *       pnpm --filter @pelevia/qr-worker start
+ *
+ * O canal já tem que estar cadastrado em `/canais`, **com o aceite de risco** —
+ * o banco recusa a linha sem ele. O QR aparece nessa mesma tela.
+ *
+ * `PELEVIA_ENVIO_REAL=sim` continua valendo: sem ele o processo conecta, mostra
+ * o QR e escreve no log o que mandaria, sem mandar. A base de desenvolvimento
+ * tem mil trezentos e setenta e oito telefones de pessoas de verdade.
  *
  * O supervisor (systemd, Docker, o que for) reinicia quando ele cai. Cair é
  * esperado; levar o app junto é que não pode.
@@ -25,27 +51,114 @@ import { abrirSocket } from "./socket";
 
 const tenantId = exigir("TENANT_ID");
 const numero = exigir("QR_PHONE_E164");
-const channelId = exigir("QR_CHANNEL_ID");
+
+/** Onde a sessão fica em disco. Quem tem esta pasta tem a conta de WhatsApp. */
+const PASTA = process.env.QR_SESSAO_DIR ?? `.qr-sessao/${numero.replace(/\D/g, "")}`;
+
+const INTERVALO_MS = Number(process.env.REMETENTE_INTERVALO_MS ?? 15_000);
+const LOTE = Number(process.env.REMETENTE_LOTE ?? 20);
+const ENVIO_REAL = process.env.PELEVIA_ENVIO_REAL === "sim";
+
+function registrar(linha: string): void {
+	console.log(`[qr] ${linha}`);
+}
 
 async function principal(): Promise<void> {
-	const socket = await abrirSocket({ numero });
+	const canalNoBanco = await withTenant(tenantId, (tx) => canalPorNumero(tx, numero));
+	if (canalNoBanco === null) {
+		throw new Error(`Não há canal cadastrado para ${numero}. Cadastre em /canais primeiro.`);
+	}
+	if (canalNoBanco.especie !== "whatsapp_qr") {
+		throw new Error(`O canal de ${numero} é oficial, não por QR. Quem o atende é o remetente.`);
+	}
+	const channelId = canalNoBanco.id;
+
+	registrar(
+		ENVIO_REAL
+			? "ENVIO REAL LIGADO — mensagens vão sair para telefones de verdade"
+			: "ensaio: nada sai. Ligue com PELEVIA_ENVIO_REAL=sim",
+	);
+
+	/**
+	 * O estado do canal, relido a cada rodada.
+	 *
+	 * O adaptador pede o estado de forma síncrona — ele consulta a rampa dentro
+	 * de `enviar`, e não dá para abrir uma transação ali. Então o valor é
+	 * atualizado logo antes de cada drenagem, que é o único momento em que ele
+	 * muda de forma que importe.
+	 */
+	let estado: EstadoDoCanal = {
+		especie: "whatsapp_qr",
+		diasDeVida: 0,
+		enviadasHoje: 0,
+		/** Começa suspenso: nada sai antes da primeira leitura do banco. */
+		suspenso: true,
+		riscoAceitoEm: null,
+	};
+
+	let socket: SocketVivo | null = null;
+	let parado = false;
+	/**
+	 * O socket está de pé agora?
+	 *
+	 * Sem isto o laço drenaria a fila com o socket caído: cada mensagem viraria
+	 * um erro temporário, voltaria para a fila e escreveria uma linha no log —
+	 * vinte linhas a cada quinze segundos, enquanto a internet da clínica estiver
+	 * fora. O trabalho não é perdido; só não faz sentido tentar.
+	 */
+	let conectado = false;
+
+	socket = await abrirSocket({
+		numero,
+		pasta: PASTA,
+		registrar,
+		aoGerarQr: (codigo, expiraEm) => {
+			/**
+			 * O QR vai para o banco porque a tela está em outro processo. Ele vive
+			 * vinte segundos e é apagado assim que a conexão abre — quem o lê entra
+			 * na conta de WhatsApp da clínica.
+			 */
+			withTenant(tenantId, (tx) => guardarPareamento(tx, channelId, codigo, expiraEm))
+				.then(() => registrar("QR novo publicado. Abra /canais para escanear."))
+				.catch((e) => console.error("[qr] não consegui publicar o QR:", e));
+		},
+		aoAbrir: () => {
+			conectado = true;
+			withTenant(tenantId, (tx) => marcarConectado(tx, channelId))
+				.then(() => registrar(`conectado em ${numero}`))
+				.catch((e) => console.error("[qr] não consegui marcar como conectado:", e));
+		},
+		aoFechar: () => {
+			conectado = false;
+		},
+	});
 
 	const canal = whatsappQr({
 		socket,
 		numero,
-		estado: () => estadoEmMemoria,
-		aoSuspender: async (m) => {
+		estado: () => estado,
+		aoSuspender: (m) => {
 			/**
 			 * Banimento suspende no banco, não só na memória deste processo. Se
 			 * ficasse só aqui, um restart do supervisor voltaria a tentar enviar
 			 * pelo número banido — que é o que transforma uma suspeita em
 			 * confirmação.
 			 */
-			await withTenant(tenantId, (tx) =>
-				suspenderCanal(tx, channelId, m.paraAClinica, m.banimento),
-			);
-			estadoEmMemoria = { ...estadoEmMemoria, suspenso: true };
+			parado = true;
+			estado = { ...estado, suspenso: true };
 			if (m.paraNos) console.error(`[qr] ${m.paraNos}`);
+			registrar(m.paraAClinica);
+
+			withTenant(tenantId, (tx) => suspenderCanal(tx, channelId, m.paraAClinica, m.banimento))
+				.catch((e) => console.error("[qr] não consegui suspender o canal:", e))
+				.finally(() => {
+					/**
+					 * Fecha o socket **sem** deslogar. `logout` desconectaria o
+					 * aparelho no celular da clínica; o problema aqui é nosso, e um
+					 * problema nosso não pode custar a ela um QR novo.
+					 */
+					void socket?.encerrar();
+				});
 		},
 		aoReceber: (e) => {
 			/**
@@ -57,7 +170,37 @@ async function principal(): Promise<void> {
 		},
 	});
 
-	console.log(`[qr] conectado em ${numero}`);
+	async function umaRodada(): Promise<void> {
+		try {
+			const atual = await withTenant(tenantId, (tx) => estadoDoCanal(tx, channelId));
+			if (atual !== null) estado = atual;
+
+			/** Socket caído é espera, não falha: a fila continua lá para a próxima. */
+			if (!conectado) return;
+
+			const r = await drenarFila({
+				tenantId,
+				canalId: channelId,
+				canal: ENVIO_REAL ? canal : null,
+				lote: LOTE,
+				registrar,
+			});
+			if (r.enviadas + r.ensaiadas + r.recusadas > 0) {
+				registrar(`${r.enviadas} enviadas, ${r.ensaiadas} em ensaio, ${r.recusadas} recusadas`);
+			}
+		} catch (e) {
+			console.error("[qr] rodada falhou:", e instanceof Error ? e.message : e);
+		}
+	}
+
+	for (;;) {
+		if (parado) {
+			registrar("canal suspenso. Encerrando.");
+			return;
+		}
+		await umaRodada();
+		await new Promise((r) => setTimeout(r, INTERVALO_MS));
+	}
 }
 
 /**
@@ -67,10 +210,7 @@ async function principal(): Promise<void> {
  * chama. Uma cópia aqui divergiria, e a que divergisse seria a que deixa
  * alguém pedindo para sair e continuando a receber.
  */
-async function tratarRecebida(
-	canal: { enviar: (m: Parametros) => Promise<unknown> },
-	e: EventoDeEntrega,
-): Promise<void> {
+async function tratarRecebida(canal: MessagingChannel, e: EventoDeEntrega): Promise<void> {
 	if (e.tipo !== "replied") return;
 
 	const responder = await withTenant(tenantId, async (tx) => {
@@ -93,28 +233,6 @@ async function tratarRecebida(
 		.enviar({ para: e.de, corpo: responder, template: null, referencia: `saida:${e.de}` })
 		.catch((erro) => console.error("[qr] confirmação de saída:", erro));
 }
-
-interface Parametros {
-	para: string;
-	corpo: string;
-	template: null;
-	referencia: string;
-}
-
-/**
- * O estado do canal, em memória e recarregado a cada envio.
- *
- * Provisório e assumido: este processo cuida de **um** canal, e a rampa exata
- * vem do banco no envio (`estadoDoCanal`). Aqui fica só o que muda por evento
- * do socket.
- */
-let estadoEmMemoria = {
-	especie: "whatsapp_qr" as const,
-	diasDeVida: Number(process.env.QR_DIAS_DE_VIDA ?? 0),
-	enviadasHoje: 0,
-	suspenso: false,
-	riscoAceitoEm: new Date(exigir("QR_RISCO_ACEITO_EM")),
-};
 
 function exigir(nome: string): string {
 	const v = process.env[nome];

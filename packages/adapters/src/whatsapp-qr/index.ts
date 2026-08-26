@@ -155,6 +155,26 @@ export function whatsappQr(opts: OpcoesDoQr): MessagingChannel {
 				desconexoesSeguidas = 0;
 				return { referencia: m.referencia, providerId: r.id, enviadaEm: relogio.agora() };
 			} catch (e) {
+				/**
+				 * `ChannelError` vindo do socket passa direto.
+				 *
+				 * O socket sabe coisas que este adaptador não tem como adivinhar
+				 * pela mensagem de erro, e a principal é número que não tem
+				 * WhatsApp. Reembalar tudo como "provedor indisponível" — que é
+				 * temporário — faria a fila tentar para sempre contra um número que
+				 * nunca vai receber.
+				 *
+				 * Banimento anunciado pelo socket ainda suspende: a decisão de
+				 * suspender é daqui, e deixá-la para quem lançou o erro daria dois
+				 * lugares que decidem a mesma coisa.
+				 */
+				if (e instanceof ChannelError) {
+					if (e.motivo === "banido") {
+						opts.aoSuspender({ banimento: true, paraAClinica: e.message, paraNos: e.message });
+					}
+					throw e;
+				}
+
 				const mensagem = e instanceof Error ? e.message : String(e);
 				const leitura = lerDesconexao({ codigo: null, mensagem, seguidas: desconexoesSeguidas });
 				if (leitura.banimento) {

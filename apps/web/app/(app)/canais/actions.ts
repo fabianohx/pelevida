@@ -5,12 +5,14 @@ import {
 	conectarCanalOficial,
 	conectarCanalQr,
 	hashDoTexto,
+	lerPareamento,
 	lerTextoDeRiscoAtual,
 	publicarTextoDeRisco,
 	registrarReferencia,
 } from "@pelevia/tenancy";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import QRCode from "qrcode";
 import { TEXTO_DE_RISCO, VERSAO_DO_TEXTO_DE_RISCO } from "./texto-de-risco";
 
 export interface Resposta {
@@ -121,4 +123,52 @@ export async function conectarPorQr(_anterior: Resposta, form: FormData): Promis
 
 	revalidatePath("/canais");
 	return r;
+}
+
+export interface Pareamento {
+	estado: string;
+	detalhe: string | null;
+	/** O QR já desenhado, em PNG embutido. Nulo quando não há um válido agora. */
+	imagem: string | null;
+}
+
+/**
+ * O QR de agora, para a tela desenhar.
+ *
+ * Quem gera o código é `tools/qr-worker`, noutro processo, e ele o deixa no
+ * banco porque é o único lugar que os dois alcançam. A tela pergunta a cada
+ * poucos segundos porque o código vive vinte: a biblioteca troca de código o
+ * tempo todo enquanto ninguém escaneia.
+ *
+ * **O desenho é feito aqui, no servidor**, e o que atravessa é uma imagem.
+ * Mandar o código cru para o navegador o colocaria no HTML, no cache e em
+ * qualquer extensão instalada — e quem lê esse código entra na conta de
+ * WhatsApp da clínica.
+ *
+ * PNG embutido, e não SVG: SVG teria que ser injetado como HTML na página, e
+ * uma porta dessas aberta numa tela de configuração não se paga por um desenho
+ * de quadradinhos.
+ */
+export async function olharPareamento(canalId: string): Promise<Pareamento | null> {
+	const p = await comClinica("clinic.settings", (tx) => lerPareamento(tx, canalId));
+	if (p === null) return null;
+	if (p.codigo === null) return { estado: p.estado, detalhe: p.detalhe, imagem: null };
+
+	/**
+	 * Preto no branco, e não a paleta do sistema: isto não é enfeite de tela, é
+	 * uma imagem que uma câmera de celular precisa decodificar de primeira. A
+	 * correção de erro fica no mínimo de propósito — quanto menos redundância,
+	 * maiores os quadradinhos, e o código do WhatsApp já é longo.
+	 *
+	 * Desenhado no dobro do tamanho em que aparece, para não borrar em tela de
+	 * alta densidade — que é a tela do celular de quem vai escanear.
+	 */
+	const imagem = await QRCode.toDataURL(p.codigo, {
+		margin: 1,
+		width: 480,
+		errorCorrectionLevel: "L",
+		color: { dark: "#000000", light: "#ffffff" },
+	});
+
+	return { estado: p.estado, detalhe: p.detalhe, imagem };
 }

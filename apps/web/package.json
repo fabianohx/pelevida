@@ -21,6 +21,7 @@
 		"@tanstack/react-table": "^9.1.2",
 		"@tanstack/react-virtual": "^3.14.10",
 		"next": "^15.5.23",
+		"qrcode": "^1.5.4",
 		"react": "^19.0.0",
 		"react-dom": "^19.0.0",
 		"tailwindcss": "^4.3.3",
@@ -30,6 +31,7 @@
 		"@playwright/test": "^1.62.1",
 		"@tanstack/table-core": "^9.1.2",
 		"@tanstack/virtual-core": "^3.17.8",
+		"@types/qrcode": "^1.5.5",
 		"@types/react": "^19.0.0",
 		"@types/react-dom": "^19.0.0"
 	}

@@ -10,3 +10,10 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
+  # Os dois abaixo pedem para rodar e não precisam. `baileys` tem um `prepare`
+  # que compila o TypeScript dele — só vale para instalação a partir do git; o
+  # pacote do registro já vem com `lib/` pronto. O `postinstall` do
+  # `protobufjs` só imprime um aviso sobre versionamento. Deixar como `false` é
+  # a decisão escrita, e não um prompt que alguém aprova sem ler.
+  baileys: false
+  protobufjs: false

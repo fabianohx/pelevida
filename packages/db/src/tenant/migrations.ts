@@ -27,6 +27,7 @@ import * as m0024 from "../../migrations/tenant/0024_relatorio_da_noite";
 import * as m0025 from "../../migrations/tenant/0025_consentimento";
 import * as m0026 from "../../migrations/tenant/0026_janela_de_envio";
 import * as m0027 from "../../migrations/tenant/0027_fila_tem_partida";
+import * as m0028 from "../../migrations/tenant/0028_pareamento_do_qr";
 
 /**
  * As migrações aplicadas ao `clinic_template` e a cada schema de clínica.
@@ -63,6 +64,7 @@ export const TENANT_MIGRATIONS: Record<string, Migration> = {
 	"0025_consentimento": m0025,
 	"0026_janela_de_envio": m0026,
 	"0027_fila_tem_partida": m0027,
+	"0028_pareamento_do_qr": m0028,
 };
 
 /** Em ordem. O provisionamento aplica exatamente esta sequência. */
