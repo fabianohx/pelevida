@@ -42,7 +42,10 @@ export function BarrasHorizontais({
 	const escala = escalaDe(dentro.map((f) => f.valor));
 
 	return (
-		<figure className="border border-hairline-soft rounded-md bg-canvas m-0">
+		<figure
+			className="m-0 rounded-md border border-hairline-soft bg-canvas transition-shadow
+			           hover:border-hairline hover:shadow-card"
+		>
 			<figcaption className="flex items-baseline gap-md px-lg pt-base pb-md">
 				<h4 className="text-title font-semibold m-0">{titulo}</h4>
 				{total ? (

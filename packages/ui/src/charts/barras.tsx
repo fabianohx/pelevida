@@ -2,6 +2,29 @@ import { escalaDe, totaisPorPosicao } from "./escala";
 import { pintar, type SerieCrua } from "./paleta";
 
 /**
+ * Quantos rótulos cabem no eixo de baixo.
+ *
+ * Oito é o teto de leitura de um eixo de tempo estreito. Acima disso os
+ * rótulos se encostam, e rótulo encostado não é lido — é ruído com aparência
+ * de dado.
+ */
+const ROTULOS_NO_EIXO = 8;
+
+/**
+ * Se a posição ganha rótulo.
+ *
+ * Primeiro e último sempre, porque são eles que dizem qual é o período. O meio
+ * é dividido em passos iguais a partir do fim — assim o último não fica colado
+ * no penúltimo escolhido, que é o defeito da divisão a partir do começo.
+ */
+function mostrar(i: number, total: number): boolean {
+	if (total <= ROTULOS_NO_EIXO) return true;
+	if (i === 0 || i === total - 1) return true;
+	const passo = Math.ceil((total - 1) / (ROTULOS_NO_EIXO - 1));
+	return (total - 1 - i) % passo === 0;
+}
+
+/**
  * Barras verticais, uma medida.
  *
  * **Uma medida.** Não existe `eixoDireito`, `segundaSerie` nem `medidaB`: dois
@@ -41,7 +64,10 @@ export function Barras({
 	const escala = escalaDe(empilhado ? totaisPorPosicao(pintadas) : (pintadas[0]?.valores ?? []));
 
 	return (
-		<figure className="border border-hairline-soft rounded-md bg-canvas m-0">
+		<figure
+			className="m-0 rounded-md border border-hairline-soft bg-canvas transition-shadow
+			           hover:border-hairline hover:shadow-card"
+		>
 			<figcaption className="flex items-baseline gap-md px-lg pt-base pb-md">
 				<h4 className="text-title font-semibold m-0">{titulo}</h4>
 				{total ? (
@@ -100,13 +126,31 @@ export function Barras({
 					</div>
 				</div>
 
+				{/*
+				  O eixo de baixo é **raleado**, não truncado.
+
+				  Trinta dias em seiscentos pixels dão vinte pixels por rótulo, e
+				  `truncate` transformava `23/07` em `2.` — o eixo virava uma fileira
+				  de pontos. Mostrar um a cada N é o que qualquer eixo de tempo faz, e
+				  o primeiro e o último aparecem sempre: são eles que dizem qual é o
+				  período.
+
+				  A posição continua sendo a do balde. O rótulo é absoluto dentro da
+				  fatia dele, então um texto mais largo que a fatia não empurra os
+				  vizinhos — ele passa por cima do espaço vazio de quem foi raleado.
+				*/}
 				<div className="flex gap-xs mt-xxs pl-[calc(var(--spacing-sm)+var(--spacing-xs))]">
-					{rotulos.map((r) => (
-						<span
-							key={r}
-							className="flex-1 text-micro text-muted-soft tabular-nums text-center truncate"
-						>
-							{r}
+					{rotulos.map((r, i) => (
+						/* A altura é do próprio rótulo: o texto é absoluto e não ocupa espaço. */
+						<span key={r} className="relative block h-[15px] min-w-0 flex-1">
+							{mostrar(i, rotulos.length) ? (
+								<span
+									className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-micro
+									           text-muted-soft tabular-nums"
+								>
+									{r}
+								</span>
+							) : null}
 						</span>
 					))}
 				</div>

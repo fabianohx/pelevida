@@ -20,3 +20,34 @@
 		border-radius: var(--radius-xs);
 	}
 }
+
+/* A entrada escalonada dos cards do Radar.
+
+   Uma animação e um lugar só. Ela existe para a lista ser lida de cima para
+   baixo em vez de aparecer inteira como um bloco — e para nada mais: o resto
+   do produto não anima.
+
+   `prefers-reduced-motion` desliga aqui, e não em cada componente. Quem pediu
+   menos movimento pediu uma vez. */
+@layer utilities {
+	@keyframes pelevia-entra {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	.entra {
+		animation: pelevia-entra 320ms var(--ease-standard) both;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.entra {
+			animation: none;
+		}
+	}
+}

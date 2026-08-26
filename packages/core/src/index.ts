@@ -835,6 +835,7 @@ export {
 	ticket,
 	visitasPorMes,
 } from "./registry/estatisticas";
+export { nomeDeExibicao } from "./registry/nome";
 export type { ResumoDaCliente, SituacaoDeContato } from "./registry/resumo";
 export {
 	type ClientInput,

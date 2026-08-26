@@ -49,19 +49,28 @@ export default async function Painel() {
 
 	return (
 		<>
-			<div className="flex items-baseline gap-md">
+			{/*
+			  O controle de montagem sobe para a linha do título.
+
+			  Ele ocupava uma faixa própria entre o texto e os gráficos, e empurrava
+			  o primeiro número para baixo da dobra. Montar o painel é o que se faz
+			  uma vez por mês; ver o número é o que se faz todo dia — quem manda no
+			  espaço é a segunda coisa.
+			*/}
+			<div className="flex flex-wrap items-center justify-between gap-md">
 				<h1 className="text-display-xl font-semibold tracking-[-0.4px] m-0">Painel</h1>
-				<Link href="/caixa" className="ml-auto text-caption-sm text-muted hover:text-ink">
-					Caixa do dia →
-				</Link>
+				<div className="flex items-center gap-lg">
+					<Montar escolhidos={widgets} catalogo={[...CATALOGO]} />
+					<Link href="/caixa" className="text-caption-sm text-muted hover:text-ink">
+						Caixa do dia →
+					</Link>
+				</div>
 			</div>
-			<p className="text-body-sm text-ink-body mt-md max-w-[62ch]">
+			<p className="text-body-sm text-ink-body mt-sm mb-0 max-w-[62ch]">
 				Os gráficos são fixos: a clínica escolhe quais ver e em que ordem, nunca o que eles somam. O
 				que é receita, o que é venda cancelada e o que é taxa de cartão já está decidido no sistema
 				— e é o mesmo número do fechamento do caixa.
 			</p>
-
-			<Montar escolhidos={widgets} catalogo={[...CATALOGO]} />
 
 			<div className="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-lg mt-lg">
 				{widgets.map((w) => (
