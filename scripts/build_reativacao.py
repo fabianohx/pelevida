@@ -16,7 +16,8 @@ from openpyxl.utils import get_column_letter
 
 from risco_queda import CUT, ROOT, atendimentos, lote_risco, norm, perfil
 
-DST = ROOT / "output/acao/reativacao_40_clientes.xlsx"
+DST40 = ROOT / "output/acao/reativacao_40_clientes.xlsx"
+DSTALL = ROOT / "output/acao/reativacao_151_completa.xlsx"
 PRIOR = ROOT / "output/spreadsheet/relatorio_executivo_belle_2025-08_2026-08.xlsx"
 POR_ONDA = 20
 
@@ -105,7 +106,7 @@ def clientes():
 
     # quem já está no Lote 1 (em risco agora) não entra aqui: é ligação, não WhatsApp
     df = df[~df["k"].isin(set(lote_risco().index))]
-    return df[(df["Segmento"] == "Reativação") & (df["Valor 12m"] > 0)].nlargest(40, "Valor 12m")
+    return df[df["Segmento"] == "Reativação"].sort_values("Valor 12m", ascending=False)
 
 
 def data_br(v):
@@ -119,62 +120,75 @@ COLS = [
     ("Data do contato", 15), ("Respondeu?", 12), ("Agendou?", 11), ("Observação", 34),
 ]
 PREENCHER = {"Data do contato", "Respondeu?", "Agendou?", "Observação"}
-
-df = clientes()
-wb = openpyxl.Workbook()
-ws = wb.active
-ws.title = "Reativação 40"
-
-ws["A1"] = "Reativação de alto valor — 40 clientes"
-ws["A1"].font = Font(bold=True, size=13, color="FFFFFF")
-ws["A1"].fill = PatternFill("solid", fgColor="1F3B57")
-total = df["Valor 12m"].sum()
-ws["A2"] = (f"WhatsApp individual, nunca lista de transmissão. Onda 1 na semana 1, onda 2 na semana 2.  |  "
-            f"R$ {total:,.0f} vendidos nos últimos 12 meses".replace(",", "."))
-ws["A2"].font = Font(italic=True, size=10)
-ws["A3"] = ('Coluna "Cuidado" = Sim quando o tratamento dela envolve medicamento, gordura ou região íntima. '
-            'Nesses casos a mensagem não cita o procedimento de propósito. Não mude isso.')
-ws["A3"].font = Font(italic=True, size=9, color="A03030")
-
 CINZA = PatternFill("solid", fgColor="EFEFEF")
-borda = Border(*[Side(style="thin", color="C8C8C8")] * 4)
-for c, (h, w) in enumerate(COLS, 1):
-    cell = ws.cell(row=5, column=c, value=h)
-    cell.font = Font(bold=True, color="FFFFFF")
-    cell.fill = PatternFill("solid", fgColor="4A7395")
-    cell.alignment = Alignment(vertical="center", wrap_text=True)
-    ws.column_dimensions[get_column_letter(c)].width = w
+BORDA = Border(*[Side(style="thin", color="C8C8C8")] * 4)
+AVISO = ('Coluna "Cuidado" = Sim quando o tratamento dela envolve medicamento, gordura ou região íntima. '
+         'Nesses casos a mensagem não cita o procedimento de propósito. Não mude isso.')
 
-for i, (_, r) in enumerate(df.iterrows(), 1):
-    ref, cuidado = referencia(r["servicos"])
-    vals = {
-        "Onda": 1 if i <= POR_ONDA else 2, "#": i,
-        "Cliente": r["Cliente"], "Celular": r["Celular"],
-        "Última visita": data_br(r["Última visita"]),
-        "Sem vir": r["Dias sem visita"], "Sem comprar": r["sem_comprar"],
-        "Valor 12m": r["Valor 12m"], "O que ela já fez": r["servicos"],
-        "Mensagem sugerida": mensagem(r["Cliente"], ref),
-        "Cuidado": "Sim" if cuidado else "",
-    }
-    for c, (h, _) in enumerate(COLS, 1):
-        v = vals.get(h, "")
-        if isinstance(v, float) and pd.isna(v):
-            v = ""
-        cell = ws.cell(row=5 + i, column=c, value=v)
-        cell.alignment = Alignment(vertical="top", wrap_text=(h in ("Mensagem sugerida", "O que ela já fez")))
-        cell.border = borda
-        if h in PREENCHER:
-            cell.fill = CINZA
-        if h == "Valor 12m":
-            cell.number_format = "#,##0"
-        if h == "Cuidado" and v:
-            cell.font = Font(bold=True, color="A03030")
 
-ws.freeze_panes = "C6"
-ws.auto_filter.ref = f"A5:{get_column_letter(len(COLS))}{5 + len(df)}"
-wb.save(DST)
+def planilha(df, dst, aba, titulo, resumo, por_onda):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = aba
+    ws["A1"] = titulo
+    ws["A1"].font = Font(bold=True, size=13, color="FFFFFF")
+    ws["A1"].fill = PatternFill("solid", fgColor="1F3B57")
+    ws["A2"] = resumo
+    ws["A2"].font = Font(italic=True, size=10)
+    ws["A3"] = AVISO
+    ws["A3"].font = Font(italic=True, size=9, color="A03030")
 
-n1 = (df.reset_index().index < POR_ONDA).sum()
-print(f"gerado: {DST}")
-print(f"  {len(df)} clientes | R$ {total:,.0f}".replace(",", "."))
-print(f"  onda 1: {n1} | onda 2: {len(df) - n1}")
+    for c, (h, w) in enumerate(COLS, 1):
+        cell = ws.cell(row=5, column=c, value=h)
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="4A7395")
+        cell.alignment = Alignment(vertical="center", wrap_text=True)
+        ws.column_dimensions[get_column_letter(c)].width = w
+
+    for i, (_, r) in enumerate(df.iterrows(), 1):
+        ref, cuidado = referencia(r["servicos"])
+        vals = {
+            "Onda": (i - 1) // por_onda + 1, "#": i,
+            "Cliente": r["Cliente"], "Celular": r["Celular"],
+            "Última visita": data_br(r["Última visita"]),
+            "Sem vir": r["Dias sem visita"], "Sem comprar": r["sem_comprar"],
+            "Valor 12m": r["Valor 12m"], "O que ela já fez": r["servicos"],
+            "Mensagem sugerida": mensagem(r["Cliente"], ref),
+            "Cuidado": "Sim" if cuidado else "",
+        }
+        for c, (h, _) in enumerate(COLS, 1):
+            v = vals.get(h, "")
+            if isinstance(v, float) and pd.isna(v):
+                v = ""
+            cell = ws.cell(row=5 + i, column=c, value=v)
+            cell.alignment = Alignment(vertical="top",
+                                       wrap_text=(h in ("Mensagem sugerida", "O que ela já fez")))
+            cell.border = BORDA
+            if h in PREENCHER:
+                cell.fill = CINZA
+            if h == "Valor 12m":
+                cell.number_format = "#,##0"
+            if h == "Cuidado" and v:
+                cell.font = Font(bold=True, color="A03030")
+
+    ws.freeze_panes = "C6"
+    ws.auto_filter.ref = f"A5:{get_column_letter(len(COLS))}{5 + len(df)}"
+    wb.save(dst)
+    print(f"gerado: {dst}  ({len(df)} clientes, R$ {df['Valor 12m'].sum():,.0f}, "
+          f"{(len(df) - 1) // por_onda + 1} ondas)".replace(",", "."))
+
+
+todos = clientes()
+comprou = todos[todos["Valor 12m"] > 0]
+
+planilha(comprou.head(40), DST40, "Reativação 40",
+         "Reativação de alto valor — 40 clientes",
+         "WhatsApp individual, nunca lista de transmissão. Onda 1 na semana 1, onda 2 na semana 2.",
+         POR_ONDA)
+
+planilha(todos, DSTALL, "Reativação completa",
+         f"Reativação completa — {len(todos)} clientes",
+         (f"Os {len(comprou.head(40))} primeiros são os mesmos do arquivo de alto valor. "
+          f"Do #41 em diante o valor cai muito. Uma onda de 25 por semana. "
+          f"Quem está com Valor 12m zerado não comprou nada nos últimos doze meses."),
+         25)

@@ -151,7 +151,12 @@ describe("runtime", () => {
 		const { portas, registros } = ambiente([
 			{ text: "pronto", toolCalls: [], stopReason: "end", uso: uso() },
 		]);
-		const r = await executarAgente(agente, "system", "quando tem horário?", portas);
+		const r = await executarAgente(
+			agente,
+			"system",
+			[{ role: "user", content: "quando tem horário?" }],
+			portas,
+		);
 
 		expect(r.outcome).toBe("ok");
 		expect(r.texto).toBe("pronto");
@@ -173,7 +178,12 @@ describe("runtime", () => {
 			},
 			{ text: "desisti", toolCalls: [], stopReason: "end", uso: uso() },
 		]);
-		const r = await executarAgente(agente, "system", "quanto entrou hoje?", portas);
+		const r = await executarAgente(
+			agente,
+			"system",
+			[{ role: "user", content: "quanto entrou hoje?" }],
+			portas,
+		);
 
 		expect(executadas).toEqual([]); // não executou
 		const recusada = r.chamadas.find((c) => c.capability === "finance.read");
@@ -192,7 +202,12 @@ describe("runtime", () => {
 			},
 			{ text: "tem às 14h", toolCalls: [], stopReason: "end", uso: uso() },
 		]);
-		const r = await executarAgente(agente, "system", "tem horário?", portas);
+		const r = await executarAgente(
+			agente,
+			"system",
+			[{ role: "user", content: "tem horário?" }],
+			portas,
+		);
 
 		expect(executadas).toEqual(["agenda.read"]);
 		expect(r.chamadas[0]).toMatchObject({ permitted: true, outcome: "ok" });
@@ -203,7 +218,12 @@ describe("runtime", () => {
 		const { portas, registros } = ambiente([
 			{ text: "começou a respon", toolCalls: [], stopReason: "budget", uso: uso() },
 		]);
-		const r = await executarAgente(agente, "system", "escreva", portas);
+		const r = await executarAgente(
+			agente,
+			"system",
+			[{ role: "user", content: "escreva" }],
+			portas,
+		);
 
 		expect(r.outcome).toBe("budget_exceeded");
 		// Texto vazio de propósito: resposta parcial passa por completa.
@@ -221,7 +241,12 @@ describe("runtime", () => {
 				uso: uso({ tokensIn: 400, tokensOut: 400 }),
 			},
 		]);
-		const r = await executarAgente({ ...agente, tokenBudget: 500 }, "s", "p", portas);
+		const r = await executarAgente(
+			{ ...agente, tokenBudget: 500 },
+			"s",
+			[{ role: "user", content: "p" }],
+			portas,
+		);
 		expect(r.outcome).toBe("budget_exceeded");
 	});
 
@@ -231,7 +256,12 @@ describe("runtime", () => {
 			gastoDoMes: async () => 1_000_000,
 			tetoMensalMillicents: () => 1_000_000,
 		});
-		const r = await executarAgente(agente, "system", "qualquer coisa", portas);
+		const r = await executarAgente(
+			agente,
+			"system",
+			[{ role: "user", content: "qualquer coisa" }],
+			portas,
+		);
 
 		expect(r.outcome).toBe("blocked");
 		expect(r.uso.tokensIn).toBe(0);
@@ -243,7 +273,7 @@ describe("runtime", () => {
 		const { portas, registros } = ambiente([
 			{ text: "", toolCalls: [], stopReason: "error", uso: uso(), erro: "overloaded" },
 		]);
-		const r = await executarAgente(agente, "system", "x", portas);
+		const r = await executarAgente(agente, "system", [{ role: "user", content: "x" }], portas);
 
 		expect(r.outcome).toBe("error");
 		expect(registros[0]?.uso.tokensIn).toBe(100);
@@ -267,7 +297,7 @@ describe("runtime", () => {
 				},
 			},
 		);
-		const r = await executarAgente(agente, "system", "x", portas);
+		const r = await executarAgente(agente, "system", [{ role: "user", content: "x" }], portas);
 
 		expect(r.outcome).toBe("ok");
 		expect(r.chamadas[0]).toMatchObject({ permitted: true });
@@ -281,7 +311,7 @@ describe("runtime", () => {
 			{ text: "", toolCalls: [], stopReason: "error" as const, uso: uso(), erro: "x" },
 		]) {
 			const { portas, registros } = ambiente([resposta]);
-			await executarAgente(agente, "s", "p", portas);
+			await executarAgente(agente, "s", [{ role: "user", content: "p" }], portas);
 			expect(registros).toHaveLength(1);
 			expect(registros[0]?.uso).toBeDefined();
 		}
@@ -289,7 +319,7 @@ describe("runtime", () => {
 
 	it("o motivo é legível por quem não é técnico", async () => {
 		const { portas } = ambiente([{ text: "", toolCalls: [], stopReason: "budget", uso: uso() }]);
-		const r = await executarAgente(agente, "s", "p", portas);
+		const r = await executarAgente(agente, "s", [{ role: "user", content: "p" }], portas);
 		expect(r.motivo).not.toMatch(/token|budget|stopReason|null/i);
 	});
 });

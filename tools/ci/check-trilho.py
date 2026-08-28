@@ -6,10 +6,11 @@ trilho**: as rotas respondiam 200 e nenhum link levava até elas. Ninguém
 percebeu porque nada quebra — o app simplesmente tem telas que só quem digita a
 URL alcança.
 
-O catálogo `apps/web/app/(app)/_components/shell/modelo.ts` é a lista de quem
-aparece no menu. Este script compara essa lista com os diretórios reais de
-rota e recusa os dois desencontros: rota sem entrada no catálogo, e entrada no
-catálogo apontando para rota que não existe.
+O catálogo `apps/web/lib/trilho.ts` é a lista de quem aparece num menu — o
+trilho da clínica e o da Secretaria Virtual, que tem casco próprio. Este script
+compara essa lista com os diretórios reais de rota dos dois grupos e recusa os
+dois desencontros: rota sem entrada no catálogo, e entrada no catálogo
+apontando para rota que não existe.
 
 Uso: `python3 tools/ci/check-trilho.py`
 """
@@ -18,9 +19,18 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from grupos import grupos_autenticados  # noqa: E402
+
 RAIZ = pathlib.Path(__file__).resolve().parent.parent.parent
-ROTAS = RAIZ / "apps/web/app/(app)"
-MODELO = ROTAS / "_components/shell/modelo.ts"
+
+# Os grupos de rota autenticados do `apps/web` — hoje `(app)` e `(agentes)`,
+# que tem casco próprio. **Descobertos**, não escritos aqui: enquanto eram uma
+# lista à mão, um módulo novo exigia editar este script e o de rota pública sem
+# nada ligando os dois, que é a classe de esquecimento que este script existe
+# para pegar.
+GRUPOS = grupos_autenticados(RAIZ / "apps/web/app")
+MODELO = RAIZ / "apps/web/lib/trilho.ts"
 
 HREF = re.compile(r'href:\s*"(/[^"]*)"')
 
@@ -44,13 +54,14 @@ FORA_DO_MENU = {
 def rotas_no_disco() -> set[str]:
     """Todo diretório com `page.tsx`, como href. A raiz não conta: é redirect."""
     achadas = set()
-    for pagina in ROTAS.rglob("page.tsx"):
-        rel = pagina.parent.relative_to(ROTAS).as_posix()
-        if rel == ".":
-            continue
-        if rel in FORA_DO_MENU or any(rel.startswith(f"{f}/") for f in FORA_DO_MENU):
-            continue
-        achadas.add(f"/{rel}")
+    for grupo in GRUPOS:
+        for pagina in grupo.rglob("page.tsx"):
+            rel = pagina.parent.relative_to(grupo).as_posix()
+            if rel == ".":
+                continue
+            if rel in FORA_DO_MENU or any(rel.startswith(f"{f}/") for f in FORA_DO_MENU):
+                continue
+            achadas.add(f"/{rel}")
     return achadas
 
 

@@ -63,7 +63,7 @@ export type ClassePrivacidade = (typeof CLASSES_DE_PRIVACIDADE)[number];
 
 export interface FonteParaIngerir {
 	id: string;
-	kind: "prompt" | "link" | "document";
+	kind: "prompt" | "link" | "document" | "faq";
 	title: string;
 	/** URL do link ou chave do documento. `prompt` não tem. */
 	locator: string | null;
@@ -105,6 +105,18 @@ export interface ResultadoIngestao {
 	motivo: string;
 }
 
+/**
+ * As espécies cujo texto já veio junto, e que portanto não têm o que buscar.
+ *
+ * `prompt` é o que a clínica colou; `faq` é o par que ela escreveu. As outras
+ * duas moram fora — uma URL, um arquivo no armazenamento — e precisam de rede.
+ *
+ * A distinção é essa e não outra: a lista diz **onde o texto está**, não o que
+ * ele significa. Escrita como `kind === "prompt"`, ela mandava a FAQ procurar um
+ * endereço que ela nunca teve e falhar com "Fonte sem endereço".
+ */
+const TRAZ_O_PROPRIO_TEXTO: ReadonlyArray<FonteParaIngerir["kind"]> = ["prompt", "faq"];
+
 export async function ingerir(
 	fonte: FonteParaIngerir,
 	portas: PortasDeIngestao,
@@ -115,7 +127,7 @@ export async function ingerir(
 	let texto: string;
 	let bytes = 0;
 	try {
-		if (fonte.kind === "prompt") {
+		if (TRAZ_O_PROPRIO_TEXTO.includes(fonte.kind)) {
 			texto = fonte.body ?? "";
 			bytes = texto.length;
 		} else {

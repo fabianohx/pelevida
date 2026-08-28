@@ -5,7 +5,7 @@ import type { Kysely } from "kysely";
  *
  * O canal por QR se conecta escaneando um código com o celular. Quem gera esse
  * código é a biblioteca, dentro de `tools/qr-worker`; quem precisa vê-lo é a
- * dona da clínica, na tela `/canais`. Os dois estão em processos diferentes, e
+ * dona da clínica, na tela `/secretaria-virtual/whatsapp`. Os dois estão em processos diferentes, e
  * o único lugar em que eles se encontram é aqui.
  *
  * **O código é secreto e curto de vida.** Quem escaneia entra na conta de

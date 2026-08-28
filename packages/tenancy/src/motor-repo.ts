@@ -52,6 +52,48 @@ export async function motorDaClinica(
 	tenantId: string,
 	deps: MotorDeps = {},
 ): Promise<MotorConfigurado> {
+	return motorDoAgente(tenantId, null, deps);
+}
+
+/**
+ * O motor em três degraus: **do agente**, senão da clínica, senão o padrão.
+ *
+ * O degrau do agente existe porque nem todo agente faz a mesma coisa. O gestor
+ * lê uma fila e escreve um veredicto; o atendimento conversa com a cliente, em
+ * português, e é ali que a diferença entre um modelo barato e um bom aparece na
+ * primeira frase. Pagar o modelo bom para as duas coisas é queimar o teto no que
+ * menos importa.
+ *
+ * `engineIdDoAgente` nulo é o caminho comum — a ausência de escolha é a escolha
+ * da clínica, e a da clínica cai no padrão da frota.
+ */
+/**
+ * O motor do **atendimento**, para a frota inteira.
+ *
+ * É o quarto degrau, e mora aqui e não na tela porque é regra de plataforma: a
+ * decisão 14 é preço único, e botão que gasta dinheiro da plataforma não fica na
+ * mão de quem não paga a conta. Numa Server Action, quem lesse este arquivo não
+ * saberia em que modelo o atendimento roda — e o próximo caminho a chamar
+ * `motorDoAgente` direto cairia no motor barato da clínica sem erro nenhum: a
+ * conversa fica pior e a única pista é a nota fiscal.
+ */
+export async function motorDeAtendimento(
+	tenantId: string,
+	engineIdDoAgente: string | null,
+	deps: MotorDeps = {},
+): Promise<MotorConfigurado> {
+	return motorDoAgente(
+		tenantId,
+		engineIdDoAgente ?? process.env.LLM_ENGINE_ATENDIMENTO ?? null,
+		deps,
+	);
+}
+
+export async function motorDoAgente(
+	tenantId: string,
+	engineIdDoAgente: string | null,
+	deps: MotorDeps = {},
+): Promise<MotorConfigurado> {
 	const control = deps.control ?? controlDb();
 
 	const clinica = await control
@@ -67,7 +109,7 @@ export async function motorDaClinica(
 	 * padrão, e o padrão mora num lugar só para poder mudar de uma vez.
 	 */
 	const padrao = deps.engineIdPadrao ?? process.env.LLM_ENGINE_PADRAO;
-	const engineId = clinica.llm_engine_id ?? padrao;
+	const engineId = engineIdDoAgente ?? clinica.llm_engine_id ?? padrao;
 
 	if (!engineId) {
 		throw new MotorIndisponivelError(

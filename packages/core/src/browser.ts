@@ -33,6 +33,12 @@ export {
 	taxaDeFuro,
 } from "./agenda/noshow";
 export {
+	type EspecieDeRegra,
+	MAX_CHARS_DA_REGRA,
+	MAX_REGRAS_DO_AGENTE,
+	type RegraDoAgente,
+} from "./agents/regras";
+export {
 	DIAS_DA_SEMANA,
 	diaPedido,
 	type Entendimento,
@@ -44,6 +50,21 @@ export {
 	RECUSAS,
 	type Recusa,
 } from "./atalho/intencoes";
+/**
+ * A formatação do WhatsApp, para a bolha do ensaio desenhar o que a cliente
+ * veria. Puro: só divide o texto em segmentos.
+ */
+export {
+	type LinhaFormatada,
+	lerFormatacao,
+	type Marca,
+	type Segmento,
+	semFormatacao,
+} from "./atendimento/formato";
+export {
+	MAX_BYTES_DO_PACOTE,
+	MAX_CONVERSAS_NO_PACOTE,
+} from "./atendimento/transcricao";
 /**
  * De `assinatura.ts` só saem **tipos**.
  *

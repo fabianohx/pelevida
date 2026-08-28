@@ -135,6 +135,7 @@ describe("provisionamento", () => {
 		`.execute(shard);
 		expect(rows.map((r) => r.table_name)).toEqual([
 			"agent_capabilities",
+			"agent_rules",
 			"agent_runs",
 			"agent_tool_calls",
 			"agents",
@@ -151,6 +152,8 @@ describe("provisionamento", () => {
 			"clinical_attachments",
 			"clinical_records",
 			"consent_links",
+			"conversation_messages",
+			"conversations",
 			"dashboard_widgets",
 			"data_subject_requests",
 			"document_templates",
@@ -184,6 +187,7 @@ describe("provisionamento", () => {
 			"signed_documents",
 			"stock_lots",
 			"stock_movements",
+			"style_examples",
 			"suppliers",
 			"waitlist_entries",
 			"waitlist_notices",

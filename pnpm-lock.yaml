@@ -259,6 +259,21 @@ importers:
         specifier: workspace:*
         version: link:../../packages/tenancy
 
+  tools/comparar:
+    dependencies:
+      '@pelevia/adapters':
+        specifier: workspace:*
+        version: link:../../packages/adapters
+      '@pelevia/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@pelevia/ports':
+        specifier: workspace:*
+        version: link:../../packages/ports
+      '@pelevia/tenancy':
+        specifier: workspace:*
+        version: link:../../packages/tenancy
+
   tools/import-belle:
     dependencies:
       '@pelevia/core':

@@ -2,7 +2,7 @@ import { exigirClinica } from "@pelevia/app-kit";
 import { actionsOf, type Role } from "@pelevia/core";
 import { contadoresDaShell, lerCanais, withTenant } from "@pelevia/tenancy";
 import type { ReactNode } from "react";
-import { type GrupoDoTrilho, TRILHO } from "./_components/shell/modelo";
+import { type GrupoDoTrilho, TRILHO } from "../../lib/trilho";
 import { type EstadoDoCanal, Shell } from "./_components/shell/shell";
 
 /**

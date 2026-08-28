@@ -145,12 +145,12 @@ export async function rodarVarredura(
 	 * O pré-filtro, **antes do revisor e antes da composição**.
 	 *
 	 * As duas etapas caras da noite são as duas que chamam o modelo, e cinco das
-	 * doze regras do guarda-corpo já sabem a resposta sem ver o texto: quem
+	 * catorze regras do guarda-corpo já sabem a resposta sem ver o texto: quem
 	 * pediu para sair, quem nunca consentiu, que horas são, quem acabou de
 	 * receber. Numa base recém-importada isso é quase toda a fila.
 	 *
 	 * Perguntar antes **não afrouxa nada** — o pré-filtro só sabe dizer "não", e
-	 * quem passa por ele enfrenta as doze regras depois de composto. O que muda
+	 * quem passa por ele enfrenta as catorze regras depois de composto. O que muda
 	 * é que o revisor lê uma fila de quatro linhas em vez de trezentas, e o
 	 * compositor escreve quatro mensagens em vez de trezentas para descartar
 	 * duzentas e noventa e seis.

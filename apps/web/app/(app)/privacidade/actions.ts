@@ -7,6 +7,7 @@ import {
 	type SituacaoDaCliente,
 	valoresAnonimizados,
 } from "@pelevia/core";
+import { apagarConversasDaCliente } from "@pelevia/tenancy";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -138,6 +139,17 @@ export async function pedidoDeExclusao(clientId: string): Promise<Resultado> {
 			});
 			await tx.deleteFrom("clients").where("id", "=", clientId).execute();
 		} else {
+			/**
+			 * A conversa vai embora **também** no caminho de anonimização.
+			 *
+			 * Conversa não é prontuário: não está sob a guarda de 20 anos do CFM,
+			 * e o que ela guarda é a pessoa falando de si com as próprias
+			 * palavras. Anonimizar a ficha e deixar isso no banco é fingir que
+			 * apagou. No caminho de apagar a ficha inteira, quem cobre é o
+			 * `on delete cascade`.
+			 */
+			await apagarConversasDaCliente(tx, clientId);
+
 			await tx
 				.updateTable("clients")
 				.set({

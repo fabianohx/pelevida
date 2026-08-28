@@ -7,7 +7,13 @@ import {
 	lerAcervo,
 } from "@pelevia/tenancy";
 import type { ReactNode } from "react";
-import { AdicionarLink, EnviarDocumento, PromptMestre, Reindexar } from "./formulario";
+import {
+	AdicionarFaq,
+	AdicionarLink,
+	EnviarDocumento,
+	PromptMestre,
+	Reindexar,
+} from "./formulario";
 
 export const metadata = { title: "Base de IA · Pelevia" };
 export const dynamic = "force-dynamic";
@@ -74,6 +80,7 @@ export default async function Base() {
 	const fontes = await comClinica("corpus.read", (tx) => lerAcervo(tx, null));
 
 	const prompt = fontes.find((f) => f.especie === "prompt");
+	const perguntas = fontes.filter((f) => f.especie === "faq");
 	const links = fontes.filter((f) => f.especie === "link");
 	const documentos = fontes.filter((f) => f.especie === "document");
 	const emQuarentena = fontes.filter((f) => f.estado === "quarantined");
@@ -82,8 +89,8 @@ export default async function Base() {
 		<>
 			<h1 className="m-0 text-display-xl font-semibold tracking-[-0.4px]">Base de IA</h1>
 			<p className="mt-xs max-w-[620px] text-caption-sm text-muted">
-				O que todo agente da clínica sabe. O prompt-mestre define o tom; links e documentos entram
-				como referência.
+				O que todo agente da clínica sabe. O prompt-mestre define o tom; perguntas frequentes, links
+				e documentos entram como referência.
 			</p>
 
 			{emQuarentena.length > 0 && (
@@ -112,6 +119,14 @@ export default async function Base() {
 				<PromptMestre atual={prompt?.corpo ?? null} />
 			</section>
 
+			{/*
+			 * As perguntas vêm antes de links e documentos porque é o que responde
+			 * a maior parte do que uma cliente escreve — e porque é o único grupo
+			 * que a dona preenche sem sair da tela nem procurar um arquivo.
+			 */}
+			<Grupo titulo="Perguntas frequentes" fontes={perguntas}>
+				<AdicionarFaq />
+			</Grupo>
 			<Grupo titulo="Links" fontes={links}>
 				<AdicionarLink />
 			</Grupo>

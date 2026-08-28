@@ -31,6 +31,24 @@ const config: NextConfig = {
 		 */
 		serverActions: { bodySizeLimit: "32mb" },
 	},
+	/**
+	 * A Secretaria Virtual virou a oficina de agentes.
+	 *
+	 * Os endereços antigos continuam vivos porque eles saíram desta máquina: link
+	 * salvo no navegador de quem usa, aba aberta há uma semana, atalho anotado.
+	 * Um 404 nesses lugares é indistinguível de "o produto quebrou".
+	 *
+	 * `/secretaria-virtual` leva à frota, e não a um agente: qual agente era "a
+	 * secretária" é uma pergunta que só o banco responde, e um redirecionamento
+	 * não vai ao banco.
+	 */
+	async redirects() {
+		return [
+			{ source: "/secretaria-virtual", destination: "/agentes", permanent: false },
+			{ source: "/secretaria-virtual/whatsapp", destination: "/whatsapp", permanent: false },
+			{ source: "/secretaria-virtual/:resto*", destination: "/agentes", permanent: false },
+		];
+	},
 };
 
 export default config;

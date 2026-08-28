@@ -52,3 +52,26 @@ export function embedderPadrao(): Embedder {
 		apiKey: exigir("PELEVIA_SECRET_EMBEDDING"),
 	});
 }
+
+/**
+ * O vetor de um texto, ou `null` quando não há como calculá-lo.
+ *
+ * **Nunca estoura**, e essa é a decisão que ela carrega. Quem chama usa o vetor
+ * para *melhorar* uma resposta — recuperar exemplos parecidos, achar o que a
+ * cliente já conversou —, e nenhum desses caminhos deve derrubar a conversa
+ * porque o fornecedor de embedding piscou. Sem vetor, a busca cai no texto e a
+ * memória longa fica de fora: pior é melhor que ausente, que é a mesma escolha
+ * que a ingestão do acervo já faz.
+ *
+ * Existia duas vezes, escrita nas duas pontas do mesmo trabalho — uma engolindo
+ * o erro e a outra deixando subir. Duas cópias de uma decisão são duas decisões,
+ * e a que diverge é sempre a que ninguém está lendo.
+ */
+export async function vetorDe(texto: string): Promise<number[] | null> {
+	try {
+		const [v] = await embedderPadrao().embed([texto]);
+		return v ?? null;
+	} catch {
+		return null;
+	}
+}

@@ -299,7 +299,12 @@ export async function rodarGestor(
 		capacidades: [],
 	};
 
-	const execucao = await executarAgente(agente, systemDoGestor(ctx), pedidoDoGestor(ctx), portas);
+	const execucao = await executarAgente(
+		agente,
+		systemDoGestor(ctx),
+		[{ role: "user", content: pedidoDoGestor(ctx) }],
+		portas,
+	);
 
 	/**
 	 * Execução que não terminou bem não tem veredicto. A varredura segue com a

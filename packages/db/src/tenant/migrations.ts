@@ -28,6 +28,14 @@ import * as m0025 from "../../migrations/tenant/0025_consentimento";
 import * as m0026 from "../../migrations/tenant/0026_janela_de_envio";
 import * as m0027 from "../../migrations/tenant/0027_fila_tem_partida";
 import * as m0028 from "../../migrations/tenant/0028_pareamento_do_qr";
+import * as m0029 from "../../migrations/tenant/0029_atendimento";
+import * as m0030 from "../../migrations/tenant/0030_conversa";
+import * as m0031 from "../../migrations/tenant/0031_motor_do_agente";
+import * as m0032 from "../../migrations/tenant/0032_estilo";
+import * as m0033 from "../../migrations/tenant/0033_ensaio_com_cliente";
+import * as m0034 from "../../migrations/tenant/0034_memoria_longa";
+import * as m0035 from "../../migrations/tenant/0035_faq";
+import * as m0036 from "../../migrations/tenant/0036_frota";
 
 /**
  * As migrações aplicadas ao `clinic_template` e a cada schema de clínica.
@@ -65,6 +73,14 @@ export const TENANT_MIGRATIONS: Record<string, Migration> = {
 	"0026_janela_de_envio": m0026,
 	"0027_fila_tem_partida": m0027,
 	"0028_pareamento_do_qr": m0028,
+	"0029_atendimento": m0029,
+	"0030_conversa": m0030,
+	"0031_motor_do_agente": m0031,
+	"0032_estilo": m0032,
+	"0033_ensaio_com_cliente": m0033,
+	"0034_memoria_longa": m0034,
+	"0035_faq": m0035,
+	"0036_frota": m0036,
 };
 
 /** Em ordem. O provisionamento aplica exatamente esta sequência. */

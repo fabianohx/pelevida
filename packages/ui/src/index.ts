@@ -4,6 +4,7 @@
  * Token primeiro, componente depois: nada aqui antes de `theme.css` sair de
  * `.fabs-orch/design/core.css` na Task 4.
  */
+
 export { Barras, type BarrasProps } from "./charts/barras";
 export {
 	BarrasHorizontais,
@@ -20,3 +21,4 @@ export {
 	type SerieCrua,
 	type SeriePintada,
 } from "./charts/paleta";
+export { Moldura } from "./moldura";

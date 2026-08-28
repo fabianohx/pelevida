@@ -4,9 +4,11 @@ import { comClinica } from "@pelevia/app-kit";
 import {
 	conectarCanalOficial,
 	conectarCanalQr,
+	escolherQuemAtende,
 	hashDoTexto,
 	lerPareamento,
 	lerTextoDeRiscoAtual,
+	ligarAgente,
 	publicarTextoDeRisco,
 	registrarReferencia,
 } from "@pelevia/tenancy";
@@ -66,7 +68,7 @@ export async function conectarOficial(_anterior: Resposta, form: FormData): Prom
 	 */
 	await registrarReferencia("meta", providerId, ctx.tenantId);
 
-	revalidatePath("/canais");
+	revalidatePath("/secretaria-virtual/whatsapp");
 	return { feito: "Canal oficial cadastrado. Falta autorizar na Meta." };
 }
 
@@ -121,7 +123,7 @@ export async function conectarPorQr(_anterior: Resposta, form: FormData): Promis
 		return { feito: "Canal conectado. Leia o QR Code no celular para autorizar." };
 	});
 
-	revalidatePath("/canais");
+	revalidatePath("/secretaria-virtual/whatsapp");
 	return r;
 }
 
@@ -171,4 +173,41 @@ export async function olharPareamento(canalId: string): Promise<Pareamento | nul
 	});
 
 	return { estado: p.estado, detalhe: p.detalhe, imagem };
+}
+
+/**
+ * Escolhe qual agente responde neste número.
+ *
+ * O canal é da clínica inteira — o motor noturno sai pelo mesmo lugar —, e por
+ * isso a escolha mora aqui e não dentro de um agente. **Um só**, e quem garante
+ * é o índice único parcial: duas vozes no mesmo WhatsApp é o defeito que ninguém
+ * percebe até uma cliente receber duas respostas.
+ */
+export async function escolherAgenteDoCanal(agentId: string): Promise<Resposta> {
+	const trocou = await comClinica("clinic.settings", (tx) => escolherQuemAtende(tx, agentId));
+	if (!trocou) return { erro: "Este agente não existe mais." };
+
+	/** O trilho marca com um ponto quem atende, em toda navegação do módulo. */
+	revalidatePath("/agentes", "layout");
+	return { feito: "Trocado." };
+}
+
+/**
+ * Liga ou desliga o agente que atende.
+ *
+ * O interruptor mora **aqui**, e não junto do campo de texto, porque é aqui que
+ * ele tem consequência: ligado é o estado em que uma mensagem que chega no
+ * WhatsApp vira uma resposta. Enquanto ficava colado no prompt, ele era uma
+ * caixinha que a dona marcava sem saber o que mudava — e salvar uma correção de
+ * vírgula carregava junto o estado que estava na tela.
+ *
+ * Desligado, nada para de existir: o ensaio continua funcionando e a
+ * configuração continua salva. O que para é a resposta automática.
+ */
+export async function ligarAgenteDoCanal(agentId: string, ligado: boolean): Promise<Resposta> {
+	const mexeu = await comClinica("agents.write", (tx) => ligarAgente(tx, { id: agentId, ligado }));
+	if (!mexeu) return { erro: "Este agente não existe mais." };
+
+	revalidatePath("/agentes", "layout");
+	return { feito: ligado ? "Ligado." : "Desligado." };
 }

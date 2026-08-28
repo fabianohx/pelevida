@@ -24,7 +24,12 @@ import type { TenantTx } from "./session";
  */
 export type EstadoDaFonte = EstadoIngestao;
 export type ClasseDePrivacidade = ClassePrivacidade;
-export type EspecieDeFonte = "prompt" | "link" | "document";
+/**
+ * `faq` entrou em `0035`: o par pergunta/resposta que a clínica escreve à mão.
+ * É acervo como as outras — mesma classificação, mesmo vetor, mesma busca —, e
+ * é por isso que é espécie e não tabela.
+ */
+export type EspecieDeFonte = "prompt" | "link" | "document" | "faq";
 
 export interface FonteDoAcervo {
 	id: string;
@@ -212,6 +217,13 @@ export interface AgenteNaTela {
 	criadoEm: Date;
 }
 
+/**
+ * Os agentes da tela de piloto automático.
+ *
+ * O de atendimento fica de fora: ele tem tela própria, não recebe capacidade e
+ * não é editado aqui. Duas telas escrevendo a mesma linha é como um prompt
+ * salvo numa some na outra.
+ */
 export async function lerAgentes(tx: TenantTx): Promise<AgenteNaTela[]> {
 	const { rows } = await sql<{
 		id: string;
@@ -231,6 +243,7 @@ export async function lerAgentes(tx: TenantTx): Promise<AgenteNaTela[]> {
 		       (select count(*) from knowledge_sources s where s.agent_id = a.id) as fontes
 		from agents a
 		left join agent_capabilities c on c.agent_id = a.id
+		where a.role = 'geral'
 		group by a.id
 		order by a.provenance, a.name
 	`.execute(tx);

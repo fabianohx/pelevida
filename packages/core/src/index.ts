@@ -156,6 +156,15 @@ export {
 	TRILHOS_DO_GESTOR,
 } from "./agents/gestor";
 export {
+	type EspecieDeRegra,
+	MAX_CHARS_DA_REGRA,
+	MAX_REGRAS_DO_AGENTE,
+	type RegraDoAgente,
+	RegraInvalidaError,
+	textoDasRegras,
+	validarRegra,
+} from "./agents/regras";
+export {
 	type AgenteEmExecucao,
 	type ChamadaRegistrada,
 	centsParaMillicents,
@@ -163,6 +172,7 @@ export {
 	type PortasDoRuntime,
 	type RegistroDeExecucao,
 	type ResultadoDaExecucao,
+	TETO_ATENDIMENTO_MENSAL_MILLICENTS,
 	TETO_DE_TOKENS_PADRAO,
 	TETO_MENSAL_MILLICENTS,
 } from "./agents/runtime";
@@ -178,6 +188,85 @@ export {
 	RECUSAS,
 	type Recusa,
 } from "./atalho/intencoes";
+export {
+	aindaTemDadoPessoal,
+	anonimizar,
+	MARCADORES_ANONIMOS,
+	MARCADORES_DE_FATO,
+	semFatosDaClinica,
+} from "./atendimento/anonimizar";
+export {
+	type Assunto,
+	type ClasseDoAssunto,
+	classificarAssunto,
+	type MotivoTravado,
+} from "./atendimento/assunto";
+export {
+	avaliarTurno,
+	type Defeito,
+	LIMITE_DE_TAMANHO,
+} from "./atendimento/avaliacao";
+export {
+	type AcaoDaConversa,
+	type EntradaDaConversa,
+	MAX_CHARS_DA_CLIENTE,
+	type PlanoDaConversa,
+	planejarConversa,
+} from "./atendimento/conversa";
+export {
+	type LinhaFormatada,
+	lerFormatacao,
+	type Marca,
+	type Segmento,
+	semFormatacao,
+} from "./atendimento/formato";
+export {
+	EXEMPLOS_POR_LOTE,
+	limparGuia,
+	lotesDeExemplos,
+	MAX_CHARS_DO_GUIA,
+	MAX_EXEMPLOS_PARA_DESTILAR,
+	pedidoDeConsolidacao,
+	pedidoDeObservacoes,
+	SYSTEM_DO_DESTILADOR,
+} from "./atendimento/guia";
+export {
+	falasQueViramMemoria,
+	LIMIAR_DA_LEMBRANCA,
+	type MensagemGravada,
+	type PlanoDeMemoria,
+	pedidoDeResumo,
+	planejarMemoria,
+	type QuemFalou,
+	type ResumoDaConversa,
+} from "./atendimento/memoria";
+export {
+	PREAMBULO_DO_ATENDIMENTO,
+	TRILHOS_DO_ATENDIMENTO,
+} from "./atendimento/preambulo";
+export {
+	MENSAGENS_DE_PROVA,
+	type MensagemDeProva,
+} from "./atendimento/provas";
+export {
+	avaliarResposta,
+	type ResultadoNaResposta,
+	type VeredictoDaResposta,
+} from "./atendimento/resposta";
+export {
+	type AutorNaTranscricao,
+	autoresDe,
+	type LinhaDaTranscricao,
+	lerTranscricao,
+	MAX_BYTES_DO_PACOTE,
+	MAX_CHARS_DO_PAR,
+	MAX_CONVERSAS_NO_PACOTE,
+	MIN_CHARS_DA_RESPOSTA,
+	type OpcoesDoPareamento,
+	type ParDeDialogo,
+	parearDialogos,
+	type ResultadoDaLeitura,
+} from "./atendimento/transcricao";
 export { fakeVerify, hashPassword, verifyPassword } from "./auth/password";
 export {
 	ACTIONS,
@@ -368,7 +457,12 @@ export {
 } from "./commerce/venda";
 export {
 	CABECALHO_DOS_TRILHOS,
+	CABECALHOS,
+	type ExemploDeEstilo,
+	indiceDoPrimeiroVariavel,
 	indiceDosTrilhos,
+	type LembrancaDaCliente,
+	LIMIAR_DO_EXEMPLO,
 	montarPrompt,
 	type PartesDoPrompt,
 	TRILHOS_DA_PLATAFORMA,
@@ -383,6 +477,15 @@ export {
 	type PrivacyClass as CorpusPrivacyClass,
 } from "./corpus/classify";
 export {
+	type FaqRecusada,
+	type FaqValidada,
+	MAX_CHARS_DA_PERGUNTA,
+	MAX_CHARS_DA_RESPOSTA,
+	type MotivoDeRecusaDeFaq,
+	type ParDeFaq,
+	validarFaq,
+} from "./corpus/faq";
+export {
 	CLASSES_DE_PRIVACIDADE,
 	type ClassePrivacidade,
 	ESTADOS_DE_INGESTAO,
@@ -396,6 +499,7 @@ export {
 } from "./corpus/ingest";
 export {
 	type ConsultaAoAcervo,
+	LIMIAR_DO_ACERVO,
 	type PortaDeBusca,
 	type PrivacidadeDoTrecho,
 	type Proveniencia,

@@ -1,4 +1,10 @@
-import type { AgentRunInput, AgentRunResult, LlmProvider, UsoDoModelo } from "@pelevia/ports";
+import type {
+	AgentRunInput,
+	AgentRunResult,
+	LlmProvider,
+	MensagemDeTurno,
+	UsoDoModelo,
+} from "@pelevia/ports";
 import { avaliarChamada, type Capability, ferramentasDe, type Proveniencia } from "./capability";
 
 /**
@@ -34,6 +40,23 @@ export const TETO_DE_TOKENS_PADRAO = 50_000;
  * configuração.
  */
 export const TETO_MENSAL_MILLICENTS = 200_000;
+
+/**
+ * O teto do **atendimento**, e por que ele é outro.
+ *
+ * Dez dólares. O motor noturno escreve um lembrete por cliente; o atendimento
+ * conversa, com a conversa inteira no prompt e num modelo melhor — uma resposta
+ * custa algumas vezes o que custa uma mensagem composta. Somar os dois num teto
+ * só faria a conversa da tarde apagar a varredura da madrugada, e a clínica
+ * acordaria sem Radar sem nunca ligar uma coisa à outra.
+ *
+ * O número sai de conta, não de conforto: com o prefixo do prompt servido do
+ * cache, uma conversa de doze mensagens custa perto de oito centavos de dólar
+ * num modelo da classe Sonnet. Dez dólares dão mais de cem conversas por mês,
+ * com folga de um quinto — e a tela mostra o consumo real para corrigir este
+ * número com dado em vez de estimativa.
+ */
+export const TETO_ATENDIMENTO_MENSAL_MILLICENTS = 1_000_000;
 
 export interface AgenteEmExecucao {
 	id: string;
@@ -92,10 +115,18 @@ const MILLICENTS_POR_CENT = 1000;
 /** Quantas idas e voltas ao modelo antes de desistir. */
 const MAX_TURNOS = 6;
 
+/**
+ * A conversa que o agente recebe.
+ *
+ * Sempre uma lista, mesmo quando tem um item só. Uma união com `string` pouparia
+ * uma linha no gestor e alargaria a entrada da função onde teto mensal,
+ * autorização de capacidade e registro de execução se encontram — que é
+ * justamente a que mais convém manter estreita.
+ */
 export async function executarAgente(
 	agente: AgenteEmExecucao,
 	system: string,
-	pedido: string,
+	mensagens: readonly MensagemDeTurno[],
 	portas: PortasDoRuntime,
 ): Promise<ResultadoDaExecucao> {
 	const uso: UsoDoModelo = {
@@ -133,7 +164,7 @@ export async function executarAgente(
 		inputSchema: { type: "object", properties: {} } as Record<string, unknown>,
 	}));
 
-	const mensagens: AgentRunInput["messages"] = [{ role: "user", content: pedido }];
+	const conversa: AgentRunInput["messages"] = [...mensagens];
 	let ultimo: AgentRunResult | null = null;
 
 	for (let turno = 0; turno < MAX_TURNOS; turno++) {
@@ -142,7 +173,7 @@ export async function executarAgente(
 
 		const r = await portas.llm.run({
 			system,
-			messages: mensagens,
+			messages: conversa,
 			tools: ferramentas,
 			maxTokens: Math.min(restante, 4096),
 			model: agente.model,
@@ -200,8 +231,8 @@ export async function executarAgente(
 			}
 		}
 
-		mensagens.push({ role: "assistant", content: r.text || "(chamou ferramenta)" });
-		mensagens.push({ role: "user", content: respostas.join("\n") });
+		conversa.push({ role: "assistant", content: r.text || "(chamou ferramenta)" });
+		conversa.push({ role: "user", content: respostas.join("\n") });
 	}
 
 	const texto = ultimo?.text ?? "";
@@ -210,7 +241,7 @@ export async function executarAgente(
 		outcome: "ok",
 		uso,
 		chamadas,
-		detalhe: { turnos: mensagens.length },
+		detalhe: { turnos: conversa.length },
 	});
 	return { outcome: "ok", texto, chamadas, uso, motivo: "Execução concluída." };
 }

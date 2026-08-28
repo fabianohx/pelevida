@@ -1,6 +1,15 @@
 import { buscadorDoAcervo, buscadorWeb, discoLocal, embedderPadrao } from "@pelevia/adapters";
 import { ingerir } from "@pelevia/core";
-import { clinicasParaVarrer, fontesNaFila, portasDeIngestao, withTenant } from "@pelevia/tenancy";
+import {
+	clinicasParaVarrer,
+	conversasSemVetor,
+	exemplosSemVetor,
+	fontesNaFila,
+	gravarVetorDoExemplo,
+	gravarVetorDoResumo,
+	portasDeIngestao,
+	withTenant,
+} from "@pelevia/tenancy";
 
 /**
  * O worker do acervo: pega o que está `pending` e leva até `indexed`.
@@ -94,12 +103,70 @@ async function umaClinica(tenantId: string): Promise<number> {
 	return feitas;
 }
 
+/**
+ * Vetoriza o resumo das conversas que foram encerradas.
+ *
+ * Mora aqui, e não na tela, pelo mesmo motivo do resto deste processo:
+ * vetorizar é rede, e quem encerrou uma conversa não pode ficar esperando um
+ * fornecedor de embedding responder para a tela voltar.
+ *
+ * Sem embedder, não faz nada e não reclama duas vezes — a conversa fica
+ * gravada e legível, só não é recuperável por semelhança. É a mesma escolha da
+ * ingestão: pior é melhor que ausente.
+ */
+async function memoriaDaClinica(tenantId: string): Promise<number> {
+	if (!embedder) return 0;
+
+	const pendentes = await withTenant(tenantId, (tx) => conversasSemVetor(tx, LOTE));
+	if (pendentes.length === 0) return 0;
+
+	const vetores = await embedder.embed(pendentes.map((c) => c.resumo));
+
+	await withTenant(tenantId, async (tx) => {
+		for (const [i, c] of pendentes.entries()) {
+			const v = vetores[i];
+			if (v) await gravarVetorDoResumo(tx, c.id, v);
+		}
+	});
+
+	console.log(`[acervo] ${tenantId} · ${pendentes.length} conversa(s) na memória`);
+	return pendentes.length;
+}
+
+/**
+ * Vetoriza os exemplos de estilo aprovados.
+ *
+ * **O vetor é da pergunta.** O que se quer recuperar é uma situação parecida, e
+ * quem descreve a situação é a pergunta da cliente — indexar a resposta acharia
+ * exemplos parecidos com o que o modelo já ia dizer.
+ */
+async function estiloDaClinica(tenantId: string): Promise<number> {
+	if (!embedder) return 0;
+
+	const pendentes = await withTenant(tenantId, (tx) => exemplosSemVetor(tx, LOTE * 4));
+	if (pendentes.length === 0) return 0;
+
+	const vetores = await embedder.embed(pendentes.map((e) => e.texto));
+
+	await withTenant(tenantId, async (tx) => {
+		for (const [i, e] of pendentes.entries()) {
+			const v = vetores[i];
+			if (v) await gravarVetorDoExemplo(tx, e.id, v);
+		}
+	});
+
+	console.log(`[acervo] ${tenantId} · ${pendentes.length} exemplo(s) de estilo indexado(s)`);
+	return pendentes.length;
+}
+
 async function umaRodada(): Promise<void> {
 	const clinicas = await clinicasParaVarrer();
 
 	for (const c of clinicas) {
 		try {
 			await umaClinica(c.tenantId);
+			await memoriaDaClinica(c.tenantId);
+			await estiloDaClinica(c.tenantId);
 		} catch (e) {
 			/**
 			 * Uma clínica fora não derruba as outras. É o mesmo motivo do

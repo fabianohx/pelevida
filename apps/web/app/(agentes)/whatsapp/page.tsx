@@ -1,11 +1,13 @@
 import { comClinica } from "@pelevia/app-kit";
 import { limiteDoDia, RAMPA_DE_AQUECIMENTO, TETO_DIARIO } from "@pelevia/core";
 import { lerCanais, lerSaidas } from "@pelevia/tenancy";
+import { estadoDaOficina } from "../estado";
 import { Oficial, PorQr } from "./conectar";
 import { LerOQr } from "./qr";
+import { QuemAtende } from "./quem-atende";
 import { TEXTO_DE_RISCO, VERSAO_DO_TEXTO_DE_RISCO } from "./texto-de-risco";
 
-export const metadata = { title: "Canais · Pelevia" };
+export const metadata = { title: "WhatsApp · Agentes · Pelevia" };
 
 const ESTADO: Record<string, string> = {
 	disconnected: "desconectado",
@@ -15,7 +17,26 @@ const ESTADO: Record<string, string> = {
 	banned: "bloqueado pelo WhatsApp",
 };
 
-export default async function Canais() {
+/**
+ * Por onde a clínica fala, e quem responde por ela.
+ *
+ * O canal é da clínica inteira, e não de um agente: o motor noturno sai pelo
+ * mesmo número, com a mesma rampa e a mesma lista de quem pediu para sair. É
+ * por isso que a escolha de quem atende mora aqui, fora das seções de cada
+ * agente — e por isso não existe uma segunda tela de canais só para o motor,
+ * que seria a mesma coisa mostrada duas vezes, com uma delas sempre
+ * desatualizada na cabeça de quem lê.
+ */
+export default async function WhatsApp() {
+	const { frota } = await estadoDaOficina();
+
+	/**
+	 * A tabela abre a **sua** transação, sob `clinic.settings`, e relê os canais
+	 * de propósito: o casco mostra "conectado ou não" a quem tem `agents.read`, e
+	 * o número, o aceite de risco e a rampa são de quem cuida da configuração da
+	 * clínica. Reusar a leitura do casco aqui seria escapar dessa permissão por
+	 * um atalho de desempenho.
+	 */
 	const { canais, saidas } = await comClinica("clinic.settings", async (tx) => ({
 		canais: await lerCanais(tx),
 		saidas: await lerSaidas(tx, 30),
@@ -33,14 +54,25 @@ export default async function Canais() {
 
 	return (
 		<>
-			<h1 className="text-display-xl font-semibold tracking-[-0.4px] m-0">Canais</h1>
-			<p className="text-body-sm text-ink-body mt-md max-w-[62ch]">
+			<div className="max-w-[880px]">
+				<QuemAtende
+					frota={frota.map((a) => ({
+						id: a.id,
+						nome: a.nome,
+						ligado: a.ligado,
+						atendeCanal: a.atendeCanal,
+					}))}
+					conectado={canais.some((c) => c.estado === "connected")}
+				/>
+			</div>
+
+			<p className="text-body-sm text-ink-body mt-section max-w-[62ch]">
 				Por onde a mensagem sai. O canal oficial cobra por conversa e não é bloqueado por volume; o
 				QR Code é sem custo e pode custar o número. Os dois respeitam a mesma lista de quem pediu
-				para sair.
+				para sair — e o motor noturno usa o mesmo canal.
 			</p>
 
-			<h2 className="text-display-sm font-medium text-ink mt-section mb-md">Conectados</h2>
+			<h2 className="text-display-sm font-medium text-ink mt-lg mb-md">Conectados</h2>
 			<table className="w-full border-collapse max-w-[860px]">
 				<thead>
 					<tr className="border-b border-hairline">

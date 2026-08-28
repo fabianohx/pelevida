@@ -3,7 +3,7 @@
 import type { ContadoresDaShell } from "@pelevia/core/browser";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ItemDoTrilho, itemDaRota, subtitulo } from "./modelo";
+import { type ItemDoTrilho, itemDaRota, subtitulo } from "../../../../lib/trilho";
 
 /**
  * As duas únicas peças da moldura que precisam saber a rota corrente.

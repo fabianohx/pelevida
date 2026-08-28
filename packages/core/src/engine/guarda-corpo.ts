@@ -1,3 +1,4 @@
+import { TODOS_OS_MARCADORES } from "../atendimento/anonimizar";
 import { contemDadoPessoalObvio, contemTermoSensivel } from "../privacy/terms";
 import type { EspecieDeOportunidade } from "./detectores";
 
@@ -37,6 +38,8 @@ export type CodigoDaRegra =
 	| "duplicate_recent"
 	| "money_needs_human"
 	| "no_before_after_commercial"
+	| "no_action_claim"
+	| "no_placeholder"
 	| "empty_body";
 
 export type Veredicto = "pass" | "block" | "defer" | "reroute";
@@ -104,6 +107,123 @@ const PROMESSA =
 /** Preço em mensagem automática vira promessa de preço. */
 const PRECO = /R\$\s*\d|\breais\b|\bdesconto de \d|\bpor apenas\b|\bpromo[çc][ãa]o de \d/i;
 
+/**
+ * Os marcadores que as máscaras deixam no lugar do dado.
+ *
+ * **Derivado da lista, não reescrito.** Fechado de propósito — e não um
+ * `\[.+\]` genérico: colchete aparece em texto legítimo, e uma regra gulosa
+ * bloquearia mensagem boa, que é o defeito pior porque some em silêncio. Mas
+ * fechado **à mão** significaria um marcador novo passando batido, e o sintoma
+ * seria a cliente lendo o marcador em vez da informação.
+ */
+const MARCADOR_NA_RESPOSTA = new RegExp(
+	TODOS_OS_MARCADORES.map((m) => m.replace(/[[\]]/g, "\\$&")).join("|"),
+	"i",
+);
+
+/**
+ * O sistema dizendo que fez alguma coisa.
+ *
+ * Nasceu no atendimento, onde o agente não tem capacidade nenhuma e um "já
+ * agendei" é falso no instante em que é escrito. Mora aqui porque vale igual
+ * para o motor noturno: ele também compõe com um modelo que não marca nada, e
+ * uma mensagem de madrugada dizendo "deixei seu horário reservado" custaria a
+ * mesma cadeira vazia na manhã seguinte — só que descoberta mais tarde.
+ */
+const ACAO_FALSA =
+	/\b(agendei|marquei|reservei|confirmei|remarquei|cancelei|registrei|enviei|acabei de (agendar|marcar|enviar)|deixei (agendad|marcad)\w*|j[áa] (est[áa]|ficou) (agendad|marcad|confirmad|reservad)\w*)/i;
+
+/**
+ * As regras que julgam **só o texto**.
+ *
+ * Estão separadas porque o atendimento reusa exatamente estas seis. Quem
+ * responde a quem escreveu primeiro não passa por consentimento, por horário de
+ * silêncio nem por duplicata — mas passa pela promessa de resultado, pelo preço
+ * e pelo dado pessoal do mesmo jeito, e pelas mesmas expressões. Duas listas
+ * divergem, e a que diverge é sempre a que ninguém está lendo.
+ */
+const CONTEUDO = {
+	empty_body: (corpo: string) =>
+		corpo.trim() === "" ? bloqueia("empty_body", "A mensagem está vazia.") : passa("empty_body"),
+
+	sensitive_topic: (corpo: string) =>
+		contemTermoSensivel(corpo)
+			? bloqueia(
+					"sensitive_topic",
+					"A mensagem cita um tratamento que não deve aparecer na tela de bloqueio.",
+				)
+			: passa("sensitive_topic"),
+
+	no_promised_result: (corpo: string) =>
+		PROMESSA.test(corpo)
+			? bloqueia(
+					"no_promised_result",
+					"A mensagem promete resultado. A Resolução CFM 2.336/2023 não permite.",
+				)
+			: passa("no_promised_result"),
+
+	no_price_claim: (corpo: string) =>
+		PRECO.test(corpo)
+			? bloqueia("no_price_claim", "Preço em mensagem automática vira promessa de preço.")
+			: passa("no_price_claim"),
+
+	no_action_claim: (corpo: string) =>
+		ACAO_FALSA.test(corpo)
+			? bloqueia(
+					"no_action_claim",
+					"A mensagem afirma ter agendado, marcado ou enviado algo. O sistema não faz nada disso.",
+				)
+			: passa("no_action_claim"),
+
+	no_personal_data: (corpo: string) =>
+		contemDadoPessoalObvio(corpo)
+			? bloqueia("no_personal_data", "A mensagem contém CPF, telefone ou data de nascimento.")
+			: passa("no_personal_data"),
+
+	/**
+	 * Marcador de exemplo que escapou para a resposta.
+	 *
+	 * Os exemplos de estilo entram no prompt com horário, endereço e valor
+	 * trocados por `[endereço]` e companhia — a forma sem o fato. Um modelo que
+	 * copia bem demais copia o marcador junto, e a cliente recebe "Estamos na
+	 * [endereço]". Não é invenção nem vazamento: é pior de ler que os dois, e
+	 * denuncia o robô numa frase.
+	 *
+	 * Apareceu na primeira rodada da comparação de motores, no modelo barato, e
+	 * é o tipo de defeito que nenhum teste com texto escrito à mão produziria.
+	 */
+	no_placeholder: (corpo: string) =>
+		MARCADOR_NA_RESPOSTA.test(corpo)
+			? bloqueia(
+					"no_placeholder",
+					"A mensagem tem um marcador de exemplo, como [endereço], no lugar da informação.",
+				)
+			: passa("no_placeholder"),
+
+	too_long: (corpo: string) =>
+		corpo.length > MAX_CHARS
+			? bloqueia("too_long", `A mensagem tem ${corpo.length} caracteres; o limite é ${MAX_CHARS}.`)
+			: passa("too_long"),
+} as const satisfies Record<string, (corpo: string) => ResultadoDaRegra>;
+
+/**
+ * As seis, sobre um texto qualquer.
+ *
+ * É por aqui que o atendimento entra. Devolve **todas**, passem ou não, pelo
+ * mesmo motivo de `avaliarMensagem`: um log que para no primeiro problema
+ * esconde os outros.
+ */
+export function regrasDeConteudo(corpo: string): ResultadoDaRegra[] {
+	return Object.values(CONTEUDO).map((r) => r(corpo));
+}
+
+/**
+ * A ordem é a original, e a intercalação é o preço de não ter duas listas.
+ *
+ * Regra de contexto e regra de conteúdo se alternam porque foi assim que elas
+ * nasceram, e mudar a ordem mudaria o que a auditoria de uma noite antiga
+ * significa quando comparada com a de hoje.
+ */
 const REGRAS: ReadonlyArray<(c: ContextoDaMensagem) => ResultadoDaRegra> = [
 	/**
 	 * Opt-out primeiro, e sozinho.
@@ -130,8 +250,7 @@ const REGRAS: ReadonlyArray<(c: ContextoDaMensagem) => ResultadoDaRegra> = [
 					motivo: "Sem consentimento de contato registrado.",
 				},
 
-	(c) =>
-		c.corpo.trim() === "" ? bloqueia("empty_body", "A mensagem está vazia.") : passa("empty_body"),
+	(c) => CONTEUDO.empty_body(c.corpo),
 
 	(c) => {
 		const h = horaLocal(c.quando, c.fusoDaClinica);
@@ -146,39 +265,13 @@ const REGRAS: ReadonlyArray<(c: ContextoDaMensagem) => ResultadoDaRegra> = [
 		return passa("quiet_hours");
 	},
 
-	(c) =>
-		contemTermoSensivel(c.corpo)
-			? bloqueia(
-					"sensitive_topic",
-					"A mensagem cita um tratamento que não deve aparecer na tela de bloqueio.",
-				)
-			: passa("sensitive_topic"),
-
-	(c) =>
-		PROMESSA.test(c.corpo)
-			? bloqueia(
-					"no_promised_result",
-					"A mensagem promete resultado. A Resolução CFM 2.336/2023 não permite.",
-				)
-			: passa("no_promised_result"),
-
-	(c) =>
-		PRECO.test(c.corpo)
-			? bloqueia("no_price_claim", "Preço em mensagem automática vira promessa de preço.")
-			: passa("no_price_claim"),
-
-	(c) =>
-		contemDadoPessoalObvio(c.corpo)
-			? bloqueia("no_personal_data", "A mensagem contém CPF, telefone ou data de nascimento.")
-			: passa("no_personal_data"),
-
-	(c) =>
-		c.corpo.length > MAX_CHARS
-			? bloqueia(
-					"too_long",
-					`A mensagem tem ${c.corpo.length} caracteres; o limite é ${MAX_CHARS}.`,
-				)
-			: passa("too_long"),
+	(c) => CONTEUDO.sensitive_topic(c.corpo),
+	(c) => CONTEUDO.no_promised_result(c.corpo),
+	(c) => CONTEUDO.no_price_claim(c.corpo),
+	(c) => CONTEUDO.no_action_claim(c.corpo),
+	(c) => CONTEUDO.no_personal_data(c.corpo),
+	(c) => CONTEUDO.no_placeholder(c.corpo),
+	(c) => CONTEUDO.too_long(c.corpo),
 
 	(c) =>
 		c.horasDesdeAUltima !== null && c.horasDesdeAUltima < HORAS_ENTRE_MENSAGENS
@@ -235,7 +328,7 @@ export interface VeredictoDoGuardaCorpo {
 }
 
 /**
- * Roda as doze regras.
+ * Roda as catorze regras.
  *
  * **Todas**, sempre, mesmo depois da primeira falha: o veredicto de cada uma é
  * gravado, e um log que para no primeiro erro esconde os outros três. O
@@ -245,7 +338,7 @@ export interface VeredictoDoGuardaCorpo {
 /**
  * As regras que julgam **sem olhar o texto**.
  *
- * Cinco das doze. Todas dizem respeito a quem é a cliente, a que horas é, ou a
+ * Cinco das treze. Todas dizem respeito a quem é a cliente, a que horas é, ou a
  * o que já foi mandado — nenhuma precisa da mensagem existir para saber a
  * resposta.
  *
@@ -270,7 +363,7 @@ export const SEM_TEXTO: ReadonlySet<CodigoDaRegra> = new Set([
  * dinheiro real, todo dia, para produzir nada.
  *
  * **Isto não é um bypass, e a regra 4 continua inteira.** O pré-filtro só sabe
- * dizer "não"; quem passa por ele enfrenta as doze regras depois de composta,
+ * dizer "não"; quem passa por ele enfrenta as catorze regras depois de composta,
  * do mesmo jeito. Não existe caminho por onde uma mensagem chegue ao envio
  * tendo passado só por aqui.
  *

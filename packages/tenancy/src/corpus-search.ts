@@ -1,4 +1,9 @@
-import type { ConsultaAoAcervo, PortaDeBusca, TrechoClassificado } from "@pelevia/core";
+import {
+	type ConsultaAoAcervo,
+	LIMIAR_DO_ACERVO,
+	type PortaDeBusca,
+	type TrechoClassificado,
+} from "@pelevia/core";
 import { sql } from "kysely";
 import type { TenantTx } from "./session";
 
@@ -41,6 +46,7 @@ export function portaDeBusca(tx: TenantTx, opts: OpcoesDeBusca = {}): PortaDeBus
 					where s.state = 'indexed' and ${camada}
 					  and c.privacy in (${permitidas})
 					  and c.embedding is not null
+					  and 1 - (c.embedding <=> ${vetor}::vector) >= ${LIMIAR_DO_ACERVO}
 					order by c.embedding <=> ${vetor}::vector
 					limit ${q.limite}
 				`.execute(tx);

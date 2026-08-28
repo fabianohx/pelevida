@@ -35,6 +35,24 @@ export {
 	lerSemanaDaAgenda,
 	type SemanaDaAgenda,
 } from "./agenda-repo";
+export {
+	type AgenteDeConversa,
+	type AgenteNaFrota,
+	agenteDoCanal,
+	apagarRegra,
+	criarAgenteDeConversa,
+	criarRegra,
+	escolherQuemAtende,
+	garantirPrimeiroAgente,
+	lerAgenteDeConversa,
+	lerFrota,
+	lerRegras,
+	ligarAgente,
+	ligarRegra,
+	PROMPT_INICIAL,
+	type RegraNaTela,
+	salvarAgenteDeConversa,
+} from "./agente-repo";
 export { APP_ROLE, ensureAppRole, grantAppAccess } from "./app-role";
 export {
 	agendaDeHoje,
@@ -169,6 +187,42 @@ export {
 	migrateControlToLatest,
 	type ResultadoMigracao,
 } from "./control";
+export {
+	abrirConversa,
+	apagarConversasDaCliente,
+	apagarExemplo,
+	type CanalDaConversa,
+	type ClienteParaEnsaio,
+	type ConversaAberta,
+	type ConversaParaVetorizar,
+	clientesParaEnsaio,
+	conversasSemVetor,
+	type ExemploNaTela,
+	encerrarConversa,
+	exemplosFixos,
+	exemplosParaGuia,
+	exemplosSemVetor,
+	gastoDoMesDoAtendimento,
+	gravarExemplos,
+	gravarTurno,
+	gravarVetorDoExemplo,
+	gravarVetorDoResumo,
+	type LembrancaDoBanco,
+	lerConversa,
+	lerExemplos,
+	lerMensagens,
+	nomesDeClientes,
+	type OrigemDaConversa,
+	type ParaAbrirConversa,
+	type ParaGravar,
+	recuperarDaCliente,
+	recuperarExemplos,
+	salvarGuiaDeEstilo,
+	salvarResumo,
+	trocarExemplo,
+	ultimoEnsaio,
+	vincularCliente,
+} from "./conversa-repo";
 export { type OpcoesDoRepo, portasDeIngestao, trechosParaReprocessar } from "./corpus-repo";
 export { type OpcoesDeBusca, portaDeBusca } from "./corpus-search";
 export { dataCivil, deDataCivil } from "./data-civil";
@@ -273,6 +327,8 @@ export {
 	type MotorConfigurado,
 	type MotorDeps,
 	motorDaClinica,
+	motorDeAtendimento,
+	motorDoAgente,
 	type PrecoDoMotor,
 } from "./motor-repo";
 export { fatosDoMes, JANELA_DE_ATRIBUICAO_DIAS } from "./narrativa-repo";

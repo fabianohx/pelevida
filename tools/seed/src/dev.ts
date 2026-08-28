@@ -68,12 +68,92 @@ async function main(): Promise<void> {
 				/** Nulo usa `https://api.openai.com/v1`. Preenchido aponta para GLM, Kimi ou local. */
 				base_url: null,
 				secret_ref: "openai",
-				// Dólares por milhão, conferidos em platform.openai.com/docs/pricing em 2026-08-24.
-				price_in: "0.75",
-				price_out: "4.50",
-				price_cache_read: "0.075",
+				// Dólares por milhão, da tabela de contexto curto em
+				// developers.openai.com/api/docs/pricing, lida em 2026-08-27.
+				price_in: "0.375",
+				price_out: "2.25",
+				price_cache_read: "0.0375",
 				/** Este formato não cobra para gravar cache. Zero é o número, não a ausência dele. */
 				price_cache_write: "0",
+			},
+			/**
+			 * Foi o motor de conversa até 2026-08-27, quando `LLM_ENGINE_ATENDIMENTO`
+			 * passou a apontar para o `openai-luna`. Fica no catálogo porque é
+			 * contra ele que a troca foi medida, e é contra ele que a próxima será.
+			 *
+			 * Existe porque o atendimento não faz o que o motor noturno faz. O
+			 * gestor lê uma fila e escreve um veredicto; o atendimento conversa em
+			 * português com a cliente, e é ali que a diferença entre um modelo
+			 * barato e um bom aparece na primeira frase.
+			 *
+			 * Mesma chave da OpenAI do `openai-mini`, de propósito: trocar o
+			 * modelo do atendimento não deve depender de uma conta nova.
+			 */
+			{
+				id: "openai-full",
+				kind: "openai",
+				model: "gpt-5.4",
+				base_url: null,
+				secret_ref: "openai",
+				/**
+				 * Lidos da tabela do fornecedor em 2026-08-27, coluna de **contexto
+				 * curto** — é onde o atendimento vive, com prompt de ~1.100 tokens.
+				 *
+				 * Os quatro números anteriores eram estimativa, e erravam para cima
+				 * por um fator de três. Enquanto ninguém conferiu, todo relatório de
+				 * custo mentiu na mesma direção: a conversa parecia três vezes mais
+				 * cara do que é, que é a direção que faz alguém trocar por um modelo
+				 * pior sem precisar.
+				 */
+				price_in: "1.25",
+				price_out: "7.50",
+				price_cache_read: "0.13",
+				price_cache_write: "0",
+			},
+			/**
+			 * A família 5.6, lançada em julho de 2026: **sol** no topo, **terra** no
+			 * meio, **luna** embaixo. Entram no catálogo para poderem ser comparadas
+			 * — `tools/comparar` só compara o que está cadastrado.
+			 *
+			 * A novidade que interessa a este produto não é o preço do luna, é o
+			 * `price_cache_write` deixar de ser zero. Nos modelos 5.4 gravar cache
+			 * era de graça; aqui gravar custa 1,25× a entrada, e um prefixo estável
+			 * que **muda** passa a ser pago duas vezes. A ordem dos blocos em
+			 * `corpus/assemble.ts` sempre importou pelo desconto de leitura; com
+			 * estes, errá-la passa a ter multa.
+			 */
+			{
+				id: "openai-luna",
+				kind: "openai",
+				model: "gpt-5.6-luna",
+				base_url: null,
+				secret_ref: "openai",
+				price_in: "0.10",
+				price_out: "0.60",
+				price_cache_read: "0.01",
+				price_cache_write: "0.125",
+			},
+			{
+				id: "openai-terra",
+				kind: "openai",
+				model: "gpt-5.6-terra",
+				base_url: null,
+				secret_ref: "openai",
+				price_in: "1.00",
+				price_out: "6.00",
+				price_cache_read: "0.10",
+				price_cache_write: "1.25",
+			},
+			{
+				id: "openai-sol",
+				kind: "openai",
+				model: "gpt-5.6-sol",
+				base_url: null,
+				secret_ref: "openai",
+				price_in: "2.00",
+				price_out: "10.00",
+				price_cache_read: "0.20",
+				price_cache_write: "2.50",
 			},
 			{
 				id: "anthropic-haiku",

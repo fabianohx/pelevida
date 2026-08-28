@@ -46,6 +46,19 @@ export interface ConsultaAoAcervo {
 	privacidadePermitida: readonly PrivacidadeDoTrecho[];
 }
 
+/**
+ * Quão parecido um trecho precisa ser para entrar no prompt.
+ *
+ * `order by ... limit 6` ordena, não julga: sem piso, uma clínica com uma FAQ
+ * só recebe essa FAQ em **toda** conversa, inclusive nas que não têm nada a ver
+ * — e trecho irrelevante no prompt é matéria-prima de resposta errada, porque o
+ * modelo tende a usar o que lhe deram.
+ *
+ * Vale só para a busca por vetor. A textual já se filtra sozinha: quem não casa
+ * nenhum termo não aparece.
+ */
+export const LIMIAR_DO_ACERVO = 0.3;
+
 export interface PortaDeBusca {
 	buscar(q: ConsultaAoAcervo): Promise<TrechoClassificado[]>;
 }

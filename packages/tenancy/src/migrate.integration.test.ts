@@ -148,6 +148,17 @@ async function colunasDe(datasourceId: string, schema: string): Promise<string[]
 	return rows.map((r) => r.chave);
 }
 
+interface Sabotagem {
+	/** O que foi ocupado no template para a migração bater nele. */
+	objeto: string;
+	/** Até onde migrar. Nem sempre é a última: veja `sabotarTemplate`. */
+	alvo: string;
+	/** Onde as clínicas devem continuar depois da falha. */
+	anterior: string;
+	/** Quantas migrações a sabotagem precisou desfazer. */
+	desfeitas: number;
+}
+
 /** As restrições de um schema, como `tabela.restricao`. */
 async function restricoesDe(datasourceId: string, schema: string): Promise<string[]> {
 	const shard = shards.get(datasourceId) as Db;
@@ -172,21 +183,56 @@ async function restricoesDe(datasourceId: string, schema: string): Promise<strin
  * deixou sem saber o que fazer. A restrição entrou pelo mesmo motivo, em
  * `0027`: o terceiro passo do ciclo online-safe da regra 8 é exatamente uma
  * migração que só restringe, e ela vai se repetir.
+ *
+ * **E rebobina quantas forem precisas.** Existe migração que não cria objeto
+ * nenhum: `0035` só acrescenta um valor a um enum, com `if not exists`, e é
+ * idempotente por construção — não há nome a ocupar nem colisão a provocar. O
+ * que o teste prova não é sobre a última migração, é sobre o template mandar em
+ * todo mundo, então ele anda para trás até achar uma que dê para sabotar.
  */
-async function sabotarTemplate(datasourceId: string): Promise<string> {
+async function sabotarTemplate(datasourceId: string): Promise<Sabotagem> {
 	const shard = shards.get(datasourceId) as Db;
 	const tabelasDepois = await tabelasDe(datasourceId, TEMPLATE_SCHEMA);
 	const colunasDepois = await colunasDe(datasourceId, TEMPLATE_SCHEMA);
 	const restricoesDepois = await restricoesDe(datasourceId, TEMPLATE_SCHEMA);
-	await rebobinar(datasourceId, TEMPLATE_SCHEMA);
-	const tabelasAntes = await tabelasDe(datasourceId, TEMPLATE_SCHEMA);
-	const colunasAntes = await colunasDe(datasourceId, TEMPLATE_SCHEMA);
-	const restricoesAntes = await restricoesDe(datasourceId, TEMPLATE_SCHEMA);
+
+	let tabelasAntes: string[] = [];
+	let colunasAntes: string[] = [];
+	let restricoesAntes: string[] = [];
+	let desfeitas = 0;
+
+	/**
+	 * O teto é baixo de propósito: se as cinco últimas migrações não criaram
+	 * objeto nenhum, o problema é outro e vale o teste falhar dizendo isso.
+	 */
+	for (desfeitas = 1; desfeitas <= 5; desfeitas++) {
+		await rebobinar(datasourceId, TEMPLATE_SCHEMA, desfeitas);
+		tabelasAntes = await tabelasDe(datasourceId, TEMPLATE_SCHEMA);
+		colunasAntes = await colunasDe(datasourceId, TEMPLATE_SCHEMA);
+		restricoesAntes = await restricoesDe(datasourceId, TEMPLATE_SCHEMA);
+
+		const achou =
+			tabelasDepois.some((t) => !tabelasAntes.includes(t)) ||
+			colunasDepois.some((c) => !colunasAntes.includes(c)) ||
+			restricoesDepois.some((c) => !restricoesAntes.includes(c));
+		if (achou) break;
+	}
+
+	/**
+	 * O alvo da migração é a versão que a sabotagem alcança, e não a última.
+	 *
+	 * Rebobinar duas para achar o que sabotar deixaria as clínicas duas versões
+	 * atrás, e o guarda online-safe recusa isso antes de tentar — o teste falharia
+	 * pela trava certa, provando a coisa errada. Migrando até onde a sabotagem
+	 * está, a distância volta a ser de uma versão e o que se prova é o template.
+	 */
+	const alvo = TENANT_MIGRATION_NAMES.at(-desfeitas) as string;
+	const anterior = TENANT_MIGRATION_NAMES.at(-desfeitas - 1) as string;
 
 	const tabelaNova = tabelasDepois.find((t) => !tabelasAntes.includes(t));
 	if (tabelaNova) {
 		await sql`create table ${sql.id(TEMPLATE_SCHEMA)}.${sql.id(tabelaNova)} (x int)`.execute(shard);
-		return tabelaNova;
+		return { objeto: tabelaNova, alvo, anterior, desfeitas };
 	}
 
 	const colunaNova = colunasDepois.find((c) => !colunasAntes.includes(c));
@@ -195,13 +241,13 @@ async function sabotarTemplate(datasourceId: string): Promise<string> {
 		await sql`
 			alter table ${sql.id(TEMPLATE_SCHEMA)}.${sql.id(tabela)} add column ${sql.id(coluna)} int
 		`.execute(shard);
-		return colunaNova;
+		return { objeto: colunaNova, alvo, anterior, desfeitas };
 	}
 
 	const novaRestricao = restricoesDepois.find((c) => !restricoesAntes.includes(c));
 	if (!novaRestricao) {
 		throw new Error(
-			"A última migração não cria tabela, coluna nem restrição; escolha outra sabotagem.",
+			"Nenhuma das cinco últimas migrações cria tabela, coluna ou restrição; escolha outra sabotagem.",
 		);
 	}
 
@@ -214,7 +260,7 @@ async function sabotarTemplate(datasourceId: string): Promise<string> {
 		alter table ${sql.id(TEMPLATE_SCHEMA)}.${sql.id(tabela)}
 			add constraint ${sql.id(restricao)} check (true)
 	`.execute(shard);
-	return novaRestricao;
+	return { objeto: novaRestricao, alvo, anterior, desfeitas };
 }
 
 async function versaoDe(datasourceId: string, schema: string): Promise<string | null> {
@@ -313,30 +359,30 @@ describe("fan-out", () => {
 describe("o template é o para-choque", () => {
 	it("template quebrado impede que qualquer clínica seja tocada", async () => {
 		const esquemas = await povoar("shard-a", 3);
-		for (const s of esquemas) await rebobinar("shard-a", s);
-		await sabotarTemplate("shard-a");
+		const sab = await sabotarTemplate("shard-a");
+		for (const s of esquemas) await rebobinar("shard-a", s, sab.desfeitas);
 
-		const rel = await migrateAll(deps(), { datasourceIds: ["shard-a"] });
+		const rel = await migrateAll(deps(), { datasourceIds: ["shard-a"], version: sab.alvo });
 		expect(rel.porDatasource[0]?.status).toBe("failed");
 		expect(rel.porDatasource[0]?.erro).toMatch(/Template de shard-a falhou/);
 		expect(rel.porDatasource[0]?.erro).toMatch(/Nenhum schema de clínica foi tocado/);
 
 		// E nenhuma clínica andou.
-		for (const s of esquemas) expect(await versaoDe("shard-a", s)).toBe(ANTERIOR);
+		for (const s of esquemas) expect(await versaoDe("shard-a", s)).toBe(sab.anterior);
 	});
 
 	it("um shard quebrado não impede o outro", async () => {
 		const a = await povoar("shard-a", 2);
 		const b = await povoar("shard-b", 2);
-		for (const s of a) await rebobinar("shard-a", s);
-		for (const s of [TEMPLATE_SCHEMA, ...b]) await rebobinar("shard-b", s);
-		await sabotarTemplate("shard-a");
+		const sab = await sabotarTemplate("shard-a");
+		for (const s of a) await rebobinar("shard-a", s, sab.desfeitas);
+		for (const s of [TEMPLATE_SCHEMA, ...b]) await rebobinar("shard-b", s, sab.desfeitas);
 
-		const rel = await migrateAll(deps());
+		const rel = await migrateAll(deps(), { version: sab.alvo });
 		const porId = new Map(rel.porDatasource.map((d) => [d.datasourceId, d]));
 		expect(porId.get("shard-a")?.status).toBe("failed");
 		expect(porId.get("shard-b")?.status).toBe("done");
-		for (const s of b) expect(await versaoDe("shard-b", s)).toBe(ALVO);
+		for (const s of b) expect(await versaoDe("shard-b", s)).toBe(sab.alvo);
 	});
 });
 

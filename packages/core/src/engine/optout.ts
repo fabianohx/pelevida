@@ -38,7 +38,7 @@ export const CONFIRMACAO_DE_SAIDA =
  * confere horário, consentimento, promessa de resultado. A confirmação de saída
  * é outra coisa — é resposta a uma mensagem que a cliente acabou de escrever, e
  * precisa sair na hora, inclusive às 22h, inclusive sem consentimento de
- * contato, inclusive para quem já está na lista de saída. Passá-la pelas doze
+ * contato, inclusive para quem já está na lista de saída. Passá-la pelas treze
  * regras a adiaria para as 8h da manhã, e nessa madrugada a pessoa manda "PARE"
  * mais quatro vezes.
  *

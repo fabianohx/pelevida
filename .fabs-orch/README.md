@@ -119,6 +119,7 @@ Playwright está configurado mas fora do CI. Antes do primeiro `pnpm test:e2e`:
 |---|---|
 | `EMBEDDING_BASE_URL` · `EMBEDDING_MODEL` · `PELEVIA_SECRET_EMBEDDING` | OpenAI `text-embedding-3-small`. Escolha de **plataforma** |
 | `LLM_ENGINE_PADRAO` | Qual linha de `llm_engines` atende quem tem `tenants.llm_engine_id` nulo |
+| `LLM_ENGINE_ATENDIMENTO` | O motor da **conversa**, separado do padrão da frota. `openai-luna` desde 2026-08-27 |
 | `PELEVIA_SECRET_OPENAI` | Chave do `secret_ref` do motor `openai-mini` — o padrão da frota |
 | `PELEVIA_SECRET_ANTHROPIC` | Chave do `secret_ref` do motor `anthropic-haiku` |
 | `STORAGE_DIR` | Onde os documentos do acervo são gravados. Disco, por enquanto |

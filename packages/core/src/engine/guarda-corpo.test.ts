@@ -211,9 +211,9 @@ describe("o veredicto e a auditoria", () => {
 		expect(v.problemas.length).toBeGreaterThan(1);
 	});
 
-	it("são doze regras", () => {
+	it("são catorze regras", () => {
 		/** Regra nova entra com teste, ou este número denuncia. */
-		expect(QUANTIDADE_DE_REGRAS).toBe(12);
+		expect(QUANTIDADE_DE_REGRAS).toBe(14);
 	});
 
 	it("bloqueio ganha de redirecionamento, que ganha de adiamento", () => {

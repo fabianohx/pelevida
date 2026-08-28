@@ -38,7 +38,8 @@ import { abrirSocket, type SocketVivo } from "./socket";
  *     TENANT_ID=... QR_PHONE_E164=+5562999990000 \
  *       pnpm --filter @pelevia/qr-worker start
  *
- * O canal já tem que estar cadastrado em `/canais`, **com o aceite de risco** —
+ * O canal já tem que estar cadastrado em `/secretaria-virtual/whatsapp`, **com o
+ * aceite de risco** —
  * o banco recusa a linha sem ele. O QR aparece nessa mesma tela.
  *
  * `PELEVIA_ENVIO_REAL=sim` continua valendo: sem ele o processo conecta, mostra
@@ -66,7 +67,9 @@ function registrar(linha: string): void {
 async function principal(): Promise<void> {
 	const canalNoBanco = await withTenant(tenantId, (tx) => canalPorNumero(tx, numero));
 	if (canalNoBanco === null) {
-		throw new Error(`Não há canal cadastrado para ${numero}. Cadastre em /canais primeiro.`);
+		throw new Error(
+			`Não há canal cadastrado para ${numero}. Cadastre em /secretaria-virtual/whatsapp primeiro.`,
+		);
 	}
 	if (canalNoBanco.especie !== "whatsapp_qr") {
 		throw new Error(`O canal de ${numero} é oficial, não por QR. Quem o atende é o remetente.`);
@@ -119,7 +122,9 @@ async function principal(): Promise<void> {
 			 * na conta de WhatsApp da clínica.
 			 */
 			withTenant(tenantId, (tx) => guardarPareamento(tx, channelId, codigo, expiraEm))
-				.then(() => registrar("QR novo publicado. Abra /canais para escanear."))
+				.then(() =>
+					registrar("QR novo publicado. Abra /secretaria-virtual/whatsapp para escanear."),
+				)
 				.catch((e) => console.error("[qr] não consegui publicar o QR:", e));
 		},
 		aoAbrir: () => {

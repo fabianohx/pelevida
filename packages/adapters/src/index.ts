@@ -16,7 +16,12 @@ export {
 	type OpcoesDoEmbedder,
 	type TransporteDeEmbedding,
 } from "./embedder";
-export { EmbedderNaoConfiguradoError, embedderPadrao } from "./embedder/padrao";
+export { EmbedderNaoConfiguradoError, embedderPadrao, vetorDe } from "./embedder/padrao";
+export {
+	type ConversaDoPacote,
+	conversasDoZip,
+	MAX_BYTES_POR_CONVERSA,
+} from "./exportacao/whatsapp";
 export { discoLocal, type OpcoesDoDisco } from "./filesystem-store";
 export { focusNfe, type OpcoesDoFocus } from "./focus-nfe";
 export { googleCalendar, type OpcoesDoGoogle, type Transporte } from "./google-calendar";

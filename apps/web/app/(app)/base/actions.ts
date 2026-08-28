@@ -3,9 +3,24 @@
 import { randomUUID } from "node:crypto";
 import { RECUSADOS, tipoDe } from "@pelevia/adapters";
 import { comClinica } from "@pelevia/app-kit";
+import { validarFaq } from "@pelevia/core";
 import { criarFonte, marcarParaReindexar } from "@pelevia/tenancy";
 import { revalidatePath } from "next/cache";
 import { arquivos } from "../../../lib/arquivos";
+
+/**
+ * De qual camada é esta fonte.
+ *
+ * Vazio é a **camada da clínica**, que todo agente herda; preenchido é a camada
+ * privada de um agente, que soma. É o mesmo formulário nos dois lugares — em
+ * `/base` sem o campo escondido, na seção Conhecimento de um agente com ele.
+ * Duas cópias das ações divergiriam, e a que divergisse seria a que ninguém
+ * abre.
+ */
+function camada(form: FormData): { agentId: string | null; caminho: string } {
+	const agentId = String(form.get("agentId") ?? "").trim() || null;
+	return { agentId, caminho: agentId ? `/agentes/${agentId}/conhecimento` : "/base" };
+}
 
 export interface Resposta {
 	erro?: string;
@@ -24,7 +39,7 @@ export async function reindexar(_anterior: Resposta, form: FormData): Promise<Re
 	if (!id) return { erro: "Fonte não informada." };
 
 	const marcada = await comClinica("corpus.write", (tx) => marcarParaReindexar(tx, id));
-	revalidatePath("/base");
+	revalidatePath(camada(form).caminho);
 
 	return marcada
 		? { feito: "Na fila para reler." }
@@ -60,10 +75,11 @@ export async function adicionarLink(_anterior: Resposta, form: FormData): Promis
 		return { erro: "Só endereço http ou https." };
 	}
 
+	const { agentId, caminho } = camada(form);
 	await comClinica("corpus.write", (tx) =>
-		criarFonte(tx, { especie: "link", titulo, localizador: endereco.toString() }),
+		criarFonte(tx, { especie: "link", titulo, localizador: endereco.toString(), agentId }),
 	);
-	revalidatePath("/base");
+	revalidatePath(caminho);
 
 	return { feito: "Na fila. A leitura começa em alguns segundos." };
 }
@@ -150,10 +166,45 @@ export async function enviarDocumento(_anterior: Resposta, form: FormData): Prom
 	const chave = `acervo/${randomUUID()}.${extensao}`;
 	await arquivos().gravar(chave, new Uint8Array(await arquivo.arrayBuffer()), arquivo.type);
 
+	const { agentId, caminho } = camada(form);
 	await comClinica("corpus.write", (tx) =>
-		criarFonte(tx, { especie: "document", titulo, localizador: chave }),
+		criarFonte(tx, { especie: "document", titulo, localizador: chave, agentId }),
 	);
-	revalidatePath("/base");
+	revalidatePath(caminho);
 
 	return { feito: "No armazenamento. A leitura começa em alguns segundos." };
+}
+
+/**
+ * Cadastra uma pergunta frequente.
+ *
+ * O caminho mais curto entre "a dona sabe a resposta" e "o agente responde". Não
+ * há arquivo para ler nem endereço para buscar: o texto já chegou, e por isso a
+ * fonte nasce com `body` preenchido, como o prompt colado.
+ *
+ * **Ela entra em `pending` como qualquer outra**, e não porque falte confiança
+ * na dona: é a regra 9. O que ela digitou passa pelo classificador antes de
+ * virar recuperável — e uma FAQ com "a cliente da mastopexia pergunta se pode
+ * malhar" é exatamente o caso que a classificação existe para pegar.
+ */
+export async function adicionarFaq(_anterior: Resposta, form: FormData): Promise<Resposta> {
+	const validada = validarFaq({
+		pergunta: String(form.get("pergunta") ?? ""),
+		resposta: String(form.get("resposta") ?? ""),
+	});
+
+	if (!validada.ok) return { erro: validada.recado };
+
+	const { agentId, caminho } = camada(form);
+	await comClinica("corpus.write", (tx) =>
+		criarFonte(tx, {
+			especie: "faq",
+			titulo: validada.titulo,
+			corpo: validada.corpo,
+			agentId,
+		}),
+	);
+
+	revalidatePath(caminho);
+	return { feito: "Cadastrada. O agente passa a usar assim que for lida." };
 }
