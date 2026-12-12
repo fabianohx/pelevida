@@ -42,7 +42,7 @@ Todo módulo existe por um de dois motivos: a clínica não opera sem ele, ou el
 `packages/core/src/importacao/`, `packages/tenancy/src/importacao-repo.ts` e a
 tela `/inicio/importar`.
 
-- **O Belle não tem API de leitura.** Reconferido em 2026-08-24: todas as
+- **O Belle não tem API de leitura.** Reconferido em 2026-08-24 e em 2026-12-12: todas as
   integrações dele são de entrada. O que sai é Excel. Não prometa chave de API.
 - **A chave de reconciliação é `source` + `external_id`**, com índice único
   **parcial**. `on conflict` sobre índice parcial exige repetir a condição.

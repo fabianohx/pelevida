@@ -456,6 +456,15 @@ pergunta ia chegar ao suporte de qualquer jeito. O que sai do Belle é Excel, e 
 Excel que entra. O resto do desenho é o que foi pedido e é o que importa:
 escolher o que trazer, dar play, ver o que foi criado e o que foi atualizado.
 
+**Reconferido em 2026-12-12**, e a resposta é a mesma, com um detalhe a mais.
+A central de ajuda segue sem API pública. Existe uma API **interna** — a que a
+própria tela do Belle chama, em `app.bellesoftware.com.br/api/release/controller/`
+— e há quem a tenha mapeado de fora. Ela autentica pelo token de sessão do
+login, não pela `BELLE_API_KEY`: a chave volta `401 Token inválido ou
+bloqueado!` em endpoint de leitura. Ler por ali seria login automatizado contra
+contrato não documentado, que muda sem aviso — o mesmo risco do Baileys, sem a
+desculpa de não haver alternativa. Continua sendo Excel.
+
 No dia em que houver API, o que muda é a função que lê. Escopo, reconciliação e
 placar continuam iguais.
 
